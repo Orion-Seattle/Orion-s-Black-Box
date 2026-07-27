@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../OBB.Core/OBB.Core.csproj" />
+  <Project Path="../OBB.DAL/OBB.DAL.csproj" />
+</Solution>
