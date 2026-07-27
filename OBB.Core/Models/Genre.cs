@@ -8,8 +8,7 @@ namespace OBB.Core.Models;
 public class Genre : Base
 {
     public int Id { get; set; }
-
     public string Title { get; set; } = null!;
 
-    public virtual ICollection<Movie> Movies { get; set; } = new List<Movie>();
+    public virtual ICollection<MovieGenre> MovieGenres { get; set; } = new List<MovieGenre>();
 }

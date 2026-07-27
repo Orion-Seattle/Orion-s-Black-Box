@@ -5,7 +5,7 @@ using System.Text;
 
 namespace OBB.Core.Models.Video;
 
-public class VideoCodecLookup : Base
+public class VideoCodec : Base
 {
     public int Id { get; set; }
     public string Title { get; set; } = null!;

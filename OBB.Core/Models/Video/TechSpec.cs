@@ -14,7 +14,7 @@ public class TechSpec : Base
     public virtual VideoResolution VideoResolution { get; set; } = null!;
 
     public int VideoCodecId { get; set; }
-    public virtual VideoCodecLookup VideoCodec { get; set; } = null!;
+    public virtual VideoCodec VideoCodec { get; set; } = null!;
 
     public decimal VideoBitrateMbps { get; set; }
     public HdrFormat HdrFormat { get; set; }

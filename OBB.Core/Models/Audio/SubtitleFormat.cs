@@ -8,7 +8,7 @@ namespace OBB.Core.Models.Audio;
 public class SubtitleFormat : Base
 {
     public int Id { get; set; }
-    public string Name { get; set; } = null!;
+    public string Title { get; set; } = null!;
 
     public virtual ICollection<SubtitleTrack> SubtitleTracks { get; set; } = new List<SubtitleTrack>();
 }

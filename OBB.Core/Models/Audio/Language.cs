@@ -12,4 +12,5 @@ public class Language: Base
     public string Code { get; set; } = null!;
 
     public virtual ICollection<AudioTrack> AudioTracks { get; set; } = new List<AudioTrack>();
+    public virtual ICollection<SubtitleTrack> SubtitleTracks { get; set; } = new List<SubtitleTrack>();
 }

@@ -7,6 +7,8 @@ namespace OBB.Core.Models.Audio;
 
 public class SubtitleTrack : Base
 {
+    public Guid Id { get; set; }
+
     public Guid MovieId { get; set; }
     public virtual Movie Movie { get; set; } = null!;
 
