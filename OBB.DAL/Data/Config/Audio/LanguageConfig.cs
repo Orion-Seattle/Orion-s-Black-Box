@@ -29,3 +29,4 @@ public class LanguageConfig : IEntityTypeConfiguration<Language>
 
         language.HasQueryFilter(l => !l.IsDeleted);
     }
+}
