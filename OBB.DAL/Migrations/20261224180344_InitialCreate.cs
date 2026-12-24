@@ -14,6 +14,25 @@ namespace OBB.DAL.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "Changes",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    SubjectId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    OtherSubjectId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    ChangedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    Action = table.Column<string>(type: "TEXT", nullable: false),
+                    TableName = table.Column<string>(type: "TEXT", nullable: false),
+                    RowId = table.Column<Guid>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Changes", x => x.Id);
+                    table.CheckConstraint("CK_Changes_Action", "\"Action\" IN ('Created','Updated','Deleted','Trashed','Restored','Purged')");
+                    table.CheckConstraint("CK_Changes_TableName_NotBlank", "length(trim(\"TableName\")) > 0");
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Disks",
                 columns: table => new
                 {
@@ -88,6 +107,28 @@ namespace OBB.DAL.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ChangeFields",
+                columns: table => new
+                {
+                    ChangeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    OldValue = table.Column<string>(type: "TEXT", nullable: true),
+                    NewValue = table.Column<string>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ChangeFields", x => new { x.ChangeId, x.Name });
+                    table.CheckConstraint("CK_ChangeFields_Differs", "\"OldValue\" IS NOT \"NewValue\"");
+                    table.CheckConstraint("CK_ChangeFields_Name_NotBlank", "length(trim(\"Name\")) > 0");
+                    table.ForeignKey(
+                        name: "FK_ChangeFields_Changes_ChangeId",
+                        column: x => x.ChangeId,
+                        principalTable: "Changes",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "LinkRules",
                 columns: table => new
                 {
@@ -125,7 +166,8 @@ namespace OBB.DAL.Migrations
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     Kind = table.Column<string>(type: "TEXT", nullable: false),
                     Description = table.Column<string>(type: "TEXT", nullable: true),
-                    AddedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    DeletedAt = table.Column<DateTime>(type: "TEXT", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -182,7 +224,7 @@ namespace OBB.DAL.Migrations
                         column: x => x.SubjectId,
                         principalTable: "Subjects",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -213,14 +255,14 @@ namespace OBB.DAL.Migrations
                     table.CheckConstraint("CK_Links_EndedDayHasMonth", "\"EndedDay\" IS NULL OR \"EndedMonth\" IS NOT NULL");
                     table.CheckConstraint("CK_Links_EndedMonth", "\"EndedMonth\" BETWEEN 1 AND 12");
                     table.CheckConstraint("CK_Links_EndedMonthHasYear", "\"EndedMonth\" IS NULL OR \"EndedYear\" IS NOT NULL");
-                    table.CheckConstraint("CK_Links_EndedYear", "\"EndedYear\" BETWEEN -3000 AND 9999");
+                    table.CheckConstraint("CK_Links_EndedYear", "\"EndedYear\" BETWEEN -3000 AND 9999 AND \"EndedYear\" <> 0");
                     table.CheckConstraint("CK_Links_NotSelf", "\"FromId\" <> \"ToId\"");
                     table.CheckConstraint("CK_Links_Position_Positive", "\"Position\" > 0");
                     table.CheckConstraint("CK_Links_StartedDay", "\"StartedDay\" IS NULL OR (\"StartedDay\" BETWEEN 1 AND 31 AND (\"StartedYear\" < 0 OR date(printf('%04d-%02d-%02d', \"StartedYear\", \"StartedMonth\", \"StartedDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"StartedYear\", \"StartedMonth\", \"StartedDay\")))");
                     table.CheckConstraint("CK_Links_StartedDayHasMonth", "\"StartedDay\" IS NULL OR \"StartedMonth\" IS NOT NULL");
                     table.CheckConstraint("CK_Links_StartedMonth", "\"StartedMonth\" BETWEEN 1 AND 12");
                     table.CheckConstraint("CK_Links_StartedMonthHasYear", "\"StartedMonth\" IS NULL OR \"StartedYear\" IS NOT NULL");
-                    table.CheckConstraint("CK_Links_StartedYear", "\"StartedYear\" BETWEEN -3000 AND 9999");
+                    table.CheckConstraint("CK_Links_StartedYear", "\"StartedYear\" BETWEEN -3000 AND 9999 AND \"StartedYear\" <> 0");
                     table.CheckConstraint("CK_Links_Strength", "\"Strength\" BETWEEN 1 AND 5");
                     table.ForeignKey(
                         name: "FK_Links_LinkRules_Kind_FromKind_ToKind",
@@ -262,12 +304,12 @@ namespace OBB.DAL.Migrations
                     table.CheckConstraint("CK_People_BornDayHasMonth", "\"BornDay\" IS NULL OR \"BornMonth\" IS NOT NULL");
                     table.CheckConstraint("CK_People_BornMonth", "\"BornMonth\" BETWEEN 1 AND 12");
                     table.CheckConstraint("CK_People_BornMonthHasYear", "\"BornMonth\" IS NULL OR \"BornYear\" IS NOT NULL");
-                    table.CheckConstraint("CK_People_BornYear", "\"BornYear\" BETWEEN -3000 AND 9999");
+                    table.CheckConstraint("CK_People_BornYear", "\"BornYear\" BETWEEN -3000 AND 9999 AND \"BornYear\" <> 0");
                     table.CheckConstraint("CK_People_DiedDay", "\"DiedDay\" IS NULL OR (\"DiedDay\" BETWEEN 1 AND 31 AND (\"DiedYear\" < 0 OR date(printf('%04d-%02d-%02d', \"DiedYear\", \"DiedMonth\", \"DiedDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"DiedYear\", \"DiedMonth\", \"DiedDay\")))");
                     table.CheckConstraint("CK_People_DiedDayHasMonth", "\"DiedDay\" IS NULL OR \"DiedMonth\" IS NOT NULL");
                     table.CheckConstraint("CK_People_DiedMonth", "\"DiedMonth\" BETWEEN 1 AND 12");
                     table.CheckConstraint("CK_People_DiedMonthHasYear", "\"DiedMonth\" IS NULL OR \"DiedYear\" IS NOT NULL");
-                    table.CheckConstraint("CK_People_DiedYear", "\"DiedYear\" BETWEEN -3000 AND 9999");
+                    table.CheckConstraint("CK_People_DiedYear", "\"DiedYear\" BETWEEN -3000 AND 9999 AND \"DiedYear\" <> 0");
                     table.CheckConstraint("CK_People_Kind", "\"Kind\" = 'person'");
                     table.ForeignKey(
                         name: "FK_People_Subjects_SubjectId_Kind",
@@ -322,7 +364,7 @@ namespace OBB.DAL.Migrations
                     table.CheckConstraint("CK_Works_ReleaseDayHasMonth", "\"ReleaseDay\" IS NULL OR \"ReleaseMonth\" IS NOT NULL");
                     table.CheckConstraint("CK_Works_ReleaseMonth", "\"ReleaseMonth\" BETWEEN 1 AND 12");
                     table.CheckConstraint("CK_Works_ReleaseMonthHasYear", "\"ReleaseMonth\" IS NULL OR \"ReleaseYear\" IS NOT NULL");
-                    table.CheckConstraint("CK_Works_ReleaseYear", "\"ReleaseYear\" BETWEEN -3000 AND 9999");
+                    table.CheckConstraint("CK_Works_ReleaseYear", "\"ReleaseYear\" BETWEEN -3000 AND 9999 AND \"ReleaseYear\" <> 0");
                     table.ForeignKey(
                         name: "FK_Works_SubjectKinds_Kind_IsWork",
                         columns: x => new { x.Kind, x.IsWork },
@@ -759,6 +801,21 @@ namespace OBB.DAL.Migrations
                 columns: new[] { "LinkId", "LinkKind" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_Changes_ChangedAt",
+                table: "Changes",
+                column: "ChangedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Changes_OtherSubjectId_ChangedAt",
+                table: "Changes",
+                columns: new[] { "OtherSubjectId", "ChangedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Changes_SubjectId_ChangedAt",
+                table: "Changes",
+                columns: new[] { "SubjectId", "ChangedAt" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Copies_PublisherId",
                 table: "Copies",
                 column: "PublisherId");
@@ -954,6 +1011,9 @@ namespace OBB.DAL.Migrations
                 name: "CastRoles");
 
             migrationBuilder.DropTable(
+                name: "ChangeFields");
+
+            migrationBuilder.DropTable(
                 name: "FileChecks");
 
             migrationBuilder.DropTable(
@@ -976,6 +1036,9 @@ namespace OBB.DAL.Migrations
 
             migrationBuilder.DropTable(
                 name: "Links");
+
+            migrationBuilder.DropTable(
+                name: "Changes");
 
             migrationBuilder.DropTable(
                 name: "Files");

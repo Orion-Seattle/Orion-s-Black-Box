@@ -28,6 +28,8 @@ internal sealed class SubjectConfiguration : IEntityTypeConfiguration<Subject>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(s => s.Kind);
+        builder.HasTrashFilter(s => s.DeletedAt == null);
+        builder.HasHistory(nameof(Subject.Id));
 
         builder.Navigation(s => s.Titles)
             .HasField("_titles")
@@ -50,6 +52,9 @@ internal sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         builder.HasIndex(t => t.SubjectId, "IX_Titles_SubjectId_Original").IsUnique().HasFilter("\"IsOriginal\" = 1");
         builder.HasIndex(t => t.Text);
 
+        builder.HasTrashFilter(t => t.Subject.DeletedAt == null);
+        builder.HasHistory(nameof(Title.SubjectId));
+
         builder.HasPositiveCheck(nameof(Title.Position));
         builder.HasNotBlankCheck(nameof(Title.Text));
     }
@@ -69,6 +74,9 @@ internal sealed class ImageConfiguration : IEntityTypeConfiguration<Image>
         builder.HasIndex(i => i.SubjectId);
         builder.HasIndex(i => i.SubjectId, "IX_Images_SubjectId_Main").IsUnique().HasFilter("\"IsMain\" = 1");
 
+        builder.HasTrashFilter(i => i.Subject.DeletedAt == null);
+        builder.HasHistory(nameof(Image.SubjectId));
+
         builder.HasRelativePathCheck(nameof(Image.RelativePath));
     }
 }
@@ -77,13 +85,15 @@ internal sealed class ImpressionConfiguration : IEntityTypeConfiguration<Impress
 {
     public void Configure(EntityTypeBuilder<Impression> builder)
     {
-        // Restrict: слова владельца не пропадают молча вместе со страницей.
         builder.HasOne(i => i.Subject)
             .WithMany(s => s.Impressions)
             .HasForeignKey(i => i.SubjectId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(i => i.SubjectId);
+        builder.HasTrashFilter(i => i.Subject.DeletedAt == null);
+        builder.HasHistory(nameof(Impression.SubjectId));
+
         builder.HasNotBlankCheck(nameof(Impression.Text));
     }
 }

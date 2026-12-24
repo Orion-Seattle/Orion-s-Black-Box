@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using OBB.Core;
 using OBB.Core.Modules.Video;
 using OBB.DAL.Core;
@@ -38,11 +40,51 @@ public class ObbDbContext : DbContext
     public DbSet<StoredFile> Files => Set<StoredFile>();
     public DbSet<FileCheck> FileChecks => Set<FileCheck>();
     public DbSet<Impression> Impressions => Set<Impression>();
+    public DbSet<Change> Changes => Set<Change>();
+    public DbSet<ChangeField> ChangeFields => Set<ChangeField>();
 
     public DbSet<CastRole> CastRoles => Set<CastRole>();
     public DbSet<VideoPart> VideoParts => Set<VideoPart>();
     public DbSet<AudioTrack> AudioTracks => Set<AudioTrack>();
     public DbSet<SubtitleTrack> SubtitleTracks => Set<SubtitleTrack>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        // Части копий и файлы корзиной не скрыты: на диске они лежат по-прежнему.
+        optionsBuilder.ConfigureWarnings(w =>
+            w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        var history = new List<EntityEntry>();
+        try
+        {
+            HistoryRecorder.Record(this, history);
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+        catch
+        {
+            HistoryRecorder.Forget(this, history);
+            throw;
+        }
+    }
+
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var history = new List<EntityEntry>();
+        try
+        {
+            HistoryRecorder.Record(this, history);
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch
+        {
+            HistoryRecorder.Forget(this, history);
+            throw;
+        }
+    }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

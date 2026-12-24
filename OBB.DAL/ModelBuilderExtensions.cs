@@ -93,12 +93,36 @@ public static class ModelBuilderExtensions
         // '+0 days' заставляет SQLite перевести 31 февраля в март. IS, а не =: при NULL от date() CHECK прошёл бы.
         // NULL в года, месяца и дня CHECK пропускает, поэтому наличие старших частей проверяется отдельно.
         return builder
-            .HasCheck($"{prefix}Year", $"{year} BETWEEN -3000 AND 9999")
+            .HasCheck($"{prefix}Year", $"{year} BETWEEN -3000 AND 9999 AND {year} <> 0")
             .HasCheck($"{prefix}Month", $"{month} BETWEEN 1 AND 12")
             .HasCheck($"{prefix}MonthHasYear", $"{month} IS NULL OR {year} IS NOT NULL")
             .HasCheck($"{prefix}DayHasMonth", $"{day} IS NULL OR {month} IS NOT NULL")
             .HasCheck($"{prefix}Day",
                 $"{day} IS NULL OR ({day} BETWEEN 1 AND 31 AND ({year} < 0 OR date({text}, '+0 days') IS {text}))");
+    }
+
+    /// <summary>Имя фильтра, скрывающего корзину. Увидеть её: IgnoreQueryFilters([TrashFilter]).</summary>
+    public const string TrashFilter = "Trash";
+
+    /// <summary>Строка видна в запросах, только пока её страница не в корзине.</summary>
+    public static EntityTypeBuilder<T> HasTrashFilter<T>(
+        this EntityTypeBuilder<T> builder, Expression<Func<T, bool>> isVisible)
+        where T : class =>
+        builder.HasQueryFilter(TrashFilter, isVisible);
+
+    /// <summary>
+    /// Изменения таблицы пишутся в историю. <paramref name="owner"/> — свойство с ключом страницы
+    /// или строки, которая сама ведёт к странице (роль → связь → фильм).
+    /// </summary>
+    public static EntityTypeBuilder<T> HasHistory<T>(
+        this EntityTypeBuilder<T> builder, string owner, string? otherPage = null)
+        where T : class
+    {
+        builder.HasAnnotation(HistoryRecorder.OwnerAnnotation, owner);
+        if (otherPage is not null)
+            builder.HasAnnotation(HistoryRecorder.OtherPageAnnotation, otherPage);
+
+        return builder;
     }
 
     /// <summary>
@@ -121,6 +145,13 @@ public static class ModelBuilderExtensions
             .HasForeignKey<T>("SubjectId", "Kind")
             .HasPrincipalKey<Subject>(s => new { s.Id, s.Kind })
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasTrashFilter(Expression.Lambda<Func<T, bool>>(
+            Expression.Equal(
+                Expression.Property(subject.Body, nameof(Subject.DeletedAt)),
+                Expression.Constant(null, typeof(DateTime?))),
+            subject.Parameters));
+        builder.HasHistory("SubjectId");
 
         return builder;
     }

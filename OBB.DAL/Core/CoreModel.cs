@@ -30,6 +30,8 @@ public static class CoreModel
         modelBuilder.ApplyConfiguration(new FileCheckConfiguration());
 
         modelBuilder.ApplyConfiguration(new ImpressionConfiguration());
+        modelBuilder.ApplyConfiguration(new ChangeConfiguration());
+        modelBuilder.ApplyConfiguration(new ChangeFieldConfiguration());
 
         modelBuilder.Entity<Language>().HasData(CoreSeed.Languages);
     }

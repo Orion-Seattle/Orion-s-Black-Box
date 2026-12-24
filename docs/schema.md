@@ -2,7 +2,7 @@
 
 Файл строится из кода, вручную его не правят: см. `OBB.Tests/SchemaDocTests.cs`.
 
-Таблиц: 21. PK — ключ строки, FK — ссылка на другую таблицу, «необязательно» — поле может быть пустым.
+Таблиц: 23. PK — ключ строки, FK — ссылка на другую таблицу, «необязательно» — поле может быть пустым.
 
 ## Всё вместе
 
@@ -34,6 +34,7 @@ erDiagram
   VideoParts ||--o{ AudioTracks : " "
   Languages |o--o{ SubtitleTracks : " "
   VideoParts ||--o{ SubtitleTracks : " "
+  Changes ||--o{ ChangeFields : " "
 ```
 
 ## Страницы
@@ -52,7 +53,8 @@ erDiagram
     guid Id PK
     text Kind FK
     text Description "необязательно"
-    datetime AddedAt
+    datetime CreatedAt
+    datetime DeletedAt "необязательно"
   }
   Titles {
     guid Id PK
@@ -267,4 +269,28 @@ erDiagram
   VideoParts ||--o{ AudioTracks : "VideoPartId"
   Languages |o--o{ SubtitleTracks : "LanguageCode"
   VideoParts ||--o{ SubtitleTracks : "VideoPartId"
+```
+
+## История
+
+Каждая правка владельца: что было и что стало. Пишется сама при сохранении.
+
+```mermaid
+erDiagram
+  Changes {
+    guid Id PK
+    guid SubjectId
+    guid OtherSubjectId "необязательно"
+    datetime ChangedAt
+    word Action
+    text TableName
+    guid RowId
+  }
+  ChangeFields {
+    guid ChangeId PK, FK
+    text Name PK
+    text OldValue "необязательно"
+    text NewValue "необязательно"
+  }
+  Changes ||--o{ ChangeFields : "ChangeId"
 ```

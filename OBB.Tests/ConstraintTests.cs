@@ -21,6 +21,8 @@ public sealed class ConstraintTests : IDisposable
     // До нашей эры календарь не проверяется, и отказать может только правило «день без месяца».
     [InlineData(-500, null, 5, "CK_Works_ReleaseDayHasMonth")]
     [InlineData(1982, 13, null, "CK_Works_ReleaseMonth")]
+    // Нулевого года не бывает.
+    [InlineData(0, null, null, "CK_Works_ReleaseYear")]
     public void Impossible_date_is_rejected(int year, int? month, int? day, string constraint)
     {
         using var db = _db.New();
@@ -47,6 +49,32 @@ public sealed class ConstraintTests : IDisposable
         Assert.Equal(date, Assert.Single(check.Works).Released);
     }
 
+    [Fact]
+    public void Year_zero_in_an_optional_date_is_rejected()
+    {
+        using var db = _db.New();
+        db.Add(new Person(Make.Person()) { Born = new PartialDate(0) });
+
+        Rejected.OnSave(db, Rejected.Check("CK_People_BornYear"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("то же")]
+    public void Change_field_with_equal_values_is_rejected(string? value)
+    {
+        using var db = _db.New();
+        var change = new Change
+        {
+            SubjectId = Guid.CreateVersion7(), RowId = Guid.CreateVersion7(), TableName = "Subjects",
+            Action = ChangeAction.Updated, ChangedAt = DateTime.UtcNow
+        };
+        change.Fields.Add(new ChangeField { Name = "Description", OldValue = value, NewValue = value });
+        db.Add(change);
+
+        Rejected.OnSave(db, Rejected.Check("CK_ChangeFields_Differs"));
+    }
+
     public static TheoryData<PartialDate?> OptionalDates => new(null, new PartialDate(1951), new PartialDate(1951, 3, 17));
 
     [Theory]
@@ -70,6 +98,7 @@ public sealed class ConstraintTests : IDisposable
     }
 
     [Theory]
+    [InlineData("BornYear = 0", "CK_People_BornYear")]
     [InlineData("BornYear = NULL, BornMonth = 5", "CK_People_BornMonthHasYear")]
     [InlineData("BornYear = -500, BornDay = 5", "CK_People_BornDayHasMonth")]
     [InlineData("BornYear = 1982, BornMonth = 2, BornDay = 31", "CK_People_BornDay")]

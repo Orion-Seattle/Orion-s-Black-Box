@@ -15,6 +15,9 @@ internal sealed class CastRoleConfiguration : IEntityTypeConfiguration<CastRole>
             .HasPrincipalKey(l => new { l.Id, l.Kind })
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasTrashFilter(r => r.Link.From.DeletedAt == null && r.Link.To.DeletedAt == null);
+        builder.HasHistory(nameof(CastRole.LinkId));
+
         builder.HasIndex(r => new { r.LinkId, r.CharacterName }).IsUnique();
 
         builder.HasCheck(nameof(CastRole.LinkKind), $"\"LinkKind\" = '{VideoLinks.Actor}'");

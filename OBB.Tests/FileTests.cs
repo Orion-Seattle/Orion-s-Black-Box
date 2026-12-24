@@ -70,7 +70,10 @@ public sealed class FileTests : IDisposable
 
         using (var db = _db.New())
         {
-            db.Remove(db.Subjects.Single(s => s.Id == first.SubjectId));
+            var page = db.Subjects.Single(s => s.Id == first.SubjectId);
+            page.MoveToTrash();
+            db.SaveChanges();
+            db.Remove(page);
             db.SaveChanges();
         }
 

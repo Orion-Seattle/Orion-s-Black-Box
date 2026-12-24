@@ -23,6 +23,9 @@ internal sealed class WorkConfiguration : IEntityTypeConfiguration<Work>
             .HasPrincipalKey(k => new { k.Key, k.IsWork })
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasTrashFilter(w => w.Subject.DeletedAt == null);
+        builder.HasHistory(nameof(Work.SubjectId));
+
         builder.HasPartialDate(w => w.Released, "Release");
         builder.HasCheck(nameof(Work.IsWork), "\"IsWork\" = 1");
     }
@@ -42,6 +45,9 @@ internal sealed class CopyConfiguration : IEntityTypeConfiguration<Copy>
             .WithMany()
             .HasForeignKey(c => c.PublisherId)
             .OnDelete(DeleteBehavior.ClientNoAction);
+
+        builder.HasTrashFilter(c => c.Work.Subject.DeletedAt == null);
+        builder.HasHistory(nameof(Copy.WorkId));
     }
 }
 
@@ -80,6 +86,7 @@ internal sealed class PartContentConfiguration : IEntityTypeConfiguration<PartCo
             .HasForeignKey(c => c.WorkId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasTrashFilter(c => c.Work.Subject.DeletedAt == null);
         builder.HasIndex(c => new { c.CopyPartId, c.Position }).IsUnique();
         builder.HasPositiveCheck(nameof(PartContent.Position));
     }

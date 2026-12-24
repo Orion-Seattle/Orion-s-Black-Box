@@ -78,7 +78,7 @@ public sealed class SchemaTests : IDisposable
         [
             "SubjectKinds", "Subjects", "Titles", "Images", "LinkKinds", "LinkRules", "Links", "People", "Languages",
             "Works", "Copies", "CopyParts", "PartContents", "Disks", "Files", "FileChecks", "Impressions",
-            "CastRoles", "VideoParts", "AudioTracks", "SubtitleTracks"
+            "CastRoles", "VideoParts", "AudioTracks", "SubtitleTracks", "Changes", "ChangeFields"
         ];
 
         using var db = _db.New();
@@ -86,7 +86,7 @@ public sealed class SchemaTests : IDisposable
             "SELECT name AS Value FROM sqlite_master WHERE type = 'table' " +
             "AND name NOT LIKE 'sqlite!_%' ESCAPE '!' AND name NOT LIKE '!_!_EF%' ESCAPE '!'");
 
-        Assert.Equal(21, expected.Length);
+        Assert.Equal(23, expected.Length);
         Assert.Equal(expected.Order(StringComparer.Ordinal), tables.Order(StringComparer.Ordinal));
     }
 

@@ -23,7 +23,10 @@ public class Subject
     public string? Description { get; set; }
 
     /// <summary>Время UTC.</summary>
-    public DateTime AddedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
+
+    /// <summary>Время UTC. Есть дата — страница в корзине.</summary>
+    public DateTime? DeletedAt { get; private set; }
 
     public IReadOnlyCollection<Title> Titles => _titles;
 
@@ -31,6 +34,11 @@ public class Subject
     public ICollection<Link> LinksFrom { get; } = [];
     public ICollection<Link> LinksTo { get; } = [];
     public ICollection<Impression> Impressions { get; } = [];
+
+    /// <summary>В корзину. Страница скрывается целиком, но ничего не теряет.</summary>
+    public void MoveToTrash() => DeletedAt ??= DateTime.UtcNow;
+
+    public void Restore() => DeletedAt = null;
 
     /// <summary>
     /// Заменяет все названия. Порядок аргументов становится порядком показа.
@@ -52,6 +60,12 @@ public class Subject
 
         if (titles.DistinctBy(t => t.Text.Trim()).Count() != titles.Length)
             throw new ArgumentException("Названия не должны повторяться.", nameof(titles));
+
+        // Те же названия не пересоздаём, чтобы не засорять историю.
+        if (_titles.OrderBy(t => t.Position)
+            .Select(t => new TitleText(t.Text, t.IsRussian, t.IsOriginal))
+            .SequenceEqual(titles.Select(t => t with { Text = t.Text.Trim() })))
+            return;
 
         _titles.Clear();
         _titles.AddRange(titles.Select((t, index) => new Title

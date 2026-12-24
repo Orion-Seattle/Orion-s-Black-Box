@@ -72,6 +72,10 @@ internal sealed class LinkConfiguration : IEntityTypeConfiguration<Link>
         builder.HasIndex(l => new { l.FromId, l.ToId, l.Kind }).IsUnique();
         builder.HasIndex(l => new { l.FromId, l.Kind, l.Position }).IsUnique();
 
+        // Связь видна, только пока видны обе страницы.
+        builder.HasTrashFilter(l => l.From.DeletedAt == null && l.To.DeletedAt == null);
+        builder.HasHistory(nameof(Link.FromId), nameof(Link.ToId));
+
         builder.HasPartialDate(l => l.Started, "Started");
         builder.HasPartialDate(l => l.Ended, "Ended");
 

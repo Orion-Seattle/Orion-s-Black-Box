@@ -15,7 +15,7 @@ public sealed class DeletionTests : IDisposable
     private sealed record Archive(Guid Film, Guid Other, Guid Actor, Guid Publisher, Guid Translator, Guid Disk);
 
     /// <summary>Фильм со всем, что бывает у страницы, и соседние страницы вокруг.</summary>
-    private Archive AddArchive(bool withImpression)
+    private Archive AddArchive()
     {
         using var db = _db.New();
         var film = Make.Film();
@@ -45,20 +45,24 @@ public sealed class DeletionTests : IDisposable
             {
                 VideoPart = video, Position = 1, Codec = AudioCodec.Ac3, Channels = "5.1", Translator = translator
             },
-            new SubtitleTrack { VideoPart = video, Position = 1, Format = SubtitleFormat.Srt });
-        if (withImpression)
-            db.Add(new Impression { Subject = film, Text = "Лучший холод в кино" });
+            new SubtitleTrack { VideoPart = video, Position = 1, Format = SubtitleFormat.Srt },
+            new Impression { Subject = film, Text = "Лучший холод в кино" },
+            new Impression { Subject = other, Text = "Про чужое" });
         db.SaveChanges();
         return new(film.Id, other.Id, actor.Id, publisher.Id, translator.Id, disk.Id);
     }
 
+    /// <summary>Все строки, вместе с корзиной. Последние два числа — история.</summary>
     private static int[] Counts(ObbDbContext db) =>
     [
-        db.Subjects.Count(), db.Titles.Count(), db.Images.Count(), db.Links.Count(), db.CastRoles.Count(),
-        db.Works.Count(), db.Copies.Count(), db.CopyParts.Count(), db.PartContents.Count(), db.Files.Count(),
-        db.FileChecks.Count(), db.VideoParts.Count(), db.AudioTracks.Count(), db.SubtitleTracks.Count(),
-        db.Disks.Count()
+        All(db.Subjects), All(db.Titles), All(db.Images), All(db.Links), All(db.CastRoles),
+        All(db.Works), All(db.Copies), All(db.CopyParts), All(db.PartContents), All(db.Files),
+        All(db.FileChecks), All(db.VideoParts), All(db.AudioTracks), All(db.SubtitleTracks),
+        All(db.Disks), All(db.Impressions), All(db.Changes), All(db.ChangeFields)
     ];
+
+    private static int All<T>(IQueryable<T> rows) where T : class =>
+        rows.IgnoreQueryFilters([ModelBuilderExtensions.TrashFilter]).Count();
 
     private int[] Counts()
     {
@@ -66,91 +70,68 @@ public sealed class DeletionTests : IDisposable
         return Counts(db);
     }
 
-    [Fact]
-    public void Page_with_impressions_cannot_be_deleted()
+    private static Subject Find(ObbDbContext db, Guid id) =>
+        db.Subjects.IgnoreQueryFilters([ModelBuilderExtensions.TrashFilter]).Single(s => s.Id == id);
+
+    private void Trash(Guid id)
     {
-        var archive = AddArchive(withImpression: true);
-        var before = Counts();
-
-        using (var db = _db.New())
-        {
-            db.Remove(db.Subjects.Single(s => s.Id == archive.Film));
-            Rejected.OnSave(db, Rejected.ForeignKey);
-        }
-
-        Assert.Equal(before, Counts());
-        using var check = _db.New();
-        Assert.Equal(archive.Film, Assert.Single(check.Impressions).SubjectId);
-    }
-
-    [Fact]
-    public void Page_with_loaded_impressions_cannot_be_deleted()
-    {
-        var archive = AddArchive(withImpression: true);
-        var before = Counts();
-
-        using (var db = _db.New())
-        {
-            var page = db.Subjects.Include(s => s.Impressions).Single(s => s.Id == archive.Film);
-            // Отказывает сам EF, ещё до запроса к базе: связь впечатления со страницей обязательна.
-            var error = Assert.Throws<InvalidOperationException>(() =>
-            {
-                db.Remove(page);
-                db.SaveChanges();
-            });
-            Assert.Contains("'Subject' and 'Impression'", error.Message);
-        }
-
-        Assert.Equal(before, Counts());
-        using var check = _db.New();
-        Assert.Equal(archive.Film, Assert.Single(check.Impressions).SubjectId);
+        using var db = _db.New();
+        Find(db, id).MoveToTrash();
+        db.SaveChanges();
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Deleting_a_page_removes_everything_of_it_and_nothing_else(bool loaded)
+    public void Purging_a_page_removes_everything_of_it_and_nothing_else(bool loaded)
     {
-        var archive = AddArchive(withImpression: false);
-        Assert.All(Counts(), count => Assert.NotEqual(0, count));
+        var archive = AddArchive();
+        // Без значений полей: у только что созданного архива в истории одни Created.
+        Assert.All(Counts()[..^1], count => Assert.NotEqual(0, count));
+        Trash(archive.Film);
 
         using (var db = _db.New())
         {
+            var page = Find(db, archive.Film);
             if (loaded)
             {
-                db.Titles.Load();
-                db.Images.Load();
-                db.Links.Load();
-                db.CastRoles.Load();
-                db.Works.Include(w => w.Copies).ThenInclude(c => c.Parts).ThenInclude(p => p.Files)
-                    .ThenInclude(f => f.Checks).Load();
-                db.PartContents.Load();
+                string[] trash = [ModelBuilderExtensions.TrashFilter];
+                db.Titles.IgnoreQueryFilters(trash).Load();
+                db.Images.IgnoreQueryFilters(trash).Load();
+                db.Links.IgnoreQueryFilters(trash).Load();
+                db.CastRoles.IgnoreQueryFilters(trash).Load();
+                db.Impressions.IgnoreQueryFilters(trash).Load();
+                db.Works.IgnoreQueryFilters(trash).Include(w => w.Copies).ThenInclude(c => c.Parts)
+                    .ThenInclude(p => p.Files).ThenInclude(f => f.Checks).Load();
+                db.PartContents.IgnoreQueryFilters(trash).Load();
                 db.VideoParts.Include(v => v.AudioTracks).Include(v => v.SubtitleTracks).Load();
             }
 
-            db.Remove(db.Subjects.Single(s => s.Id == archive.Film));
+            db.Remove(page);
             db.SaveChanges();
         }
 
         using var check = _db.New();
-        // Остаются: чужой фильм, актёр, издатель, студия, франшиза и диск.
-        Assert.Equal([5, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], Counts(check));
-        Assert.DoesNotContain(check.Subjects, s => s.Id == archive.Film);
-        Assert.DoesNotContain(check.Titles, t => t.SubjectId == archive.Film);
+        // Остаются: чужой фильм, актёр, издатель, студия, франшиза, диск и чужое впечатление.
+        // В истории: пять созданий и одна запись об удалении с названием.
+        Assert.Equal([5, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 6, 1], Counts(check));
+        Assert.Equal(archive.Other, Assert.Single(check.Impressions).SubjectId);
+        Assert.Equal(archive.Film, Assert.Single(check.Changes, c => c.Action == ChangeAction.Purged).SubjectId);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Publisher_in_use_cannot_be_deleted(bool loaded)
+    public void Publisher_in_use_cannot_be_purged(bool loaded)
     {
-        var archive = AddArchive(withImpression: false);
+        var archive = AddArchive();
+        Trash(archive.Publisher);
         var before = Counts();
 
         using (var db = _db.New())
         {
-            var copy = loaded ? db.Copies.Include(c => c.Publisher).Single() : null;
-            db.Remove(db.Subjects.Single(s => s.Id == archive.Publisher));
+            var copy = loaded ? db.Copies.Include(c => c.Publisher).IgnoreQueryFilters().Single() : null;
+            db.Remove(Find(db, archive.Publisher));
 
             Rejected.OnSave(db, Rejected.ForeignKey);
             if (copy is not null)
@@ -165,15 +146,16 @@ public sealed class DeletionTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Translator_in_use_cannot_be_deleted(bool loaded)
+    public void Translator_in_use_cannot_be_purged(bool loaded)
     {
-        var archive = AddArchive(withImpression: false);
+        var archive = AddArchive();
+        Trash(archive.Translator);
         var before = Counts();
 
         using (var db = _db.New())
         {
-            var track = loaded ? db.AudioTracks.Include(t => t.Translator).Single() : null;
-            db.Remove(db.Subjects.Single(s => s.Id == archive.Translator));
+            var track = loaded ? db.AudioTracks.Include(t => t.Translator).IgnoreQueryFilters().Single() : null;
+            db.Remove(Find(db, archive.Translator));
 
             Rejected.OnSave(db, Rejected.ForeignKey);
             if (track is not null)
@@ -188,7 +170,7 @@ public sealed class DeletionTests : IDisposable
     [Fact]
     public void Disk_with_files_cannot_be_deleted()
     {
-        var archive = AddArchive(withImpression: false);
+        var archive = AddArchive();
         var before = Counts();
 
         using (var db = _db.New())
@@ -203,7 +185,7 @@ public sealed class DeletionTests : IDisposable
     [Fact]
     public void Disk_with_loaded_files_cannot_be_deleted()
     {
-        var archive = AddArchive(withImpression: false);
+        var archive = AddArchive();
         var before = Counts();
 
         using (var db = _db.New())

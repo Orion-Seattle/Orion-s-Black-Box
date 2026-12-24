@@ -28,7 +28,10 @@ public sealed class SchemaDocTests : IDisposable
             ["Works", "Copies", "CopyParts", "PartContents", "Files", "Disks", "FileChecks"]),
         new("Видео",
             "Технические данные, которые программа читает из файла сама.",
-            ["VideoParts", "AudioTracks", "SubtitleTracks", "Languages"])
+            ["VideoParts", "AudioTracks", "SubtitleTracks", "Languages"]),
+        new("История",
+            "Каждая правка владельца: что было и что стало. Пишется сама при сохранении.",
+            ["Changes", "ChangeFields"])
     ];
 
     private readonly TestDb _db = new();

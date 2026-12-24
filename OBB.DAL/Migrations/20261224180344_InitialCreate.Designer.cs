@@ -12,7 +12,7 @@ using OBB.DAL;
 namespace OBB.DAL.Migrations
 {
     [DbContext(typeof(ObbDbContext))]
-    [Migration("20261224174019_InitialCreate")]
+    [Migration("20261224180344_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -20,6 +20,71 @@ namespace OBB.DAL.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
+
+            modelBuilder.Entity("OBB.Core.Change", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("OtherSubjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RowId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TableName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedAt");
+
+                    b.HasIndex("OtherSubjectId", "ChangedAt");
+
+                    b.HasIndex("SubjectId", "ChangedAt");
+
+                    b.ToTable("Changes", t =>
+                        {
+                            t.HasCheckConstraint("CK_Changes_Action", "\"Action\" IN ('Created','Updated','Deleted','Trashed','Restored','Purged')");
+
+                            t.HasCheckConstraint("CK_Changes_TableName_NotBlank", "length(trim(\"TableName\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("OBB.Core.ChangeField", b =>
+                {
+                    b.Property<Guid>("ChangeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OldValue")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ChangeId", "Name");
+
+                    b.ToTable("ChangeFields", t =>
+                        {
+                            t.HasCheckConstraint("CK_ChangeFields_Differs", "\"OldValue\" IS NOT \"NewValue\"");
+
+                            t.HasCheckConstraint("CK_ChangeFields_Name_NotBlank", "length(trim(\"Name\")) > 0");
+                        });
+                });
 
             modelBuilder.Entity("OBB.Core.Copy", b =>
                 {
@@ -51,6 +116,8 @@ namespace OBB.DAL.Migrations
                         {
                             t.HasCheckConstraint("CK_Copies_Class", "\"Class\" IN ('MasterGrade','UltraFidelity','Standard')");
                         });
+
+                    b.HasAnnotation("Obb:HistoryOwner", "WorkId");
                 });
 
             modelBuilder.Entity("OBB.Core.CopyPart", b =>
@@ -212,6 +279,8 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_Images_RelativePath_Relative", "substr(\"RelativePath\", 2, 1) <> ':' AND substr(\"RelativePath\", 1, 1) NOT IN ('\\', '/')");
                         });
+
+                    b.HasAnnotation("Obb:HistoryOwner", "SubjectId");
                 });
 
             modelBuilder.Entity("OBB.Core.Impression", b =>
@@ -237,6 +306,8 @@ namespace OBB.DAL.Migrations
                         {
                             t.HasCheckConstraint("CK_Impressions_Text_NotBlank", "length(trim(\"Text\")) > 0");
                         });
+
+                    b.HasAnnotation("Obb:HistoryOwner", "SubjectId");
                 });
 
             modelBuilder.Entity("OBB.Core.Language", b =>
@@ -412,7 +483,7 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_Links_EndedMonthHasYear", "\"EndedMonth\" IS NULL OR \"EndedYear\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_Links_EndedYear", "\"EndedYear\" BETWEEN -3000 AND 9999");
+                            t.HasCheckConstraint("CK_Links_EndedYear", "\"EndedYear\" BETWEEN -3000 AND 9999 AND \"EndedYear\" <> 0");
 
                             t.HasCheckConstraint("CK_Links_NotSelf", "\"FromId\" <> \"ToId\"");
 
@@ -426,10 +497,14 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_Links_StartedMonthHasYear", "\"StartedMonth\" IS NULL OR \"StartedYear\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_Links_StartedYear", "\"StartedYear\" BETWEEN -3000 AND 9999");
+                            t.HasCheckConstraint("CK_Links_StartedYear", "\"StartedYear\" BETWEEN -3000 AND 9999 AND \"StartedYear\" <> 0");
 
                             t.HasCheckConstraint("CK_Links_Strength", "\"Strength\" BETWEEN 1 AND 5");
                         });
+
+                    b
+                        .HasAnnotation("Obb:HistoryOtherPage", "ToId")
+                        .HasAnnotation("Obb:HistoryOwner", "FromId");
                 });
 
             modelBuilder.Entity("OBB.Core.LinkKind", b =>
@@ -1118,6 +1193,8 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_CastRoles_LinkKind", "\"LinkKind\" = 'actor'");
                         });
+
+                    b.HasAnnotation("Obb:HistoryOwner", "LinkId");
                 });
 
             modelBuilder.Entity("OBB.Core.Modules.Video.SubtitleTrack", b =>
@@ -1293,7 +1370,7 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_People_BornMonthHasYear", "\"BornMonth\" IS NULL OR \"BornYear\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_People_BornYear", "\"BornYear\" BETWEEN -3000 AND 9999");
+                            t.HasCheckConstraint("CK_People_BornYear", "\"BornYear\" BETWEEN -3000 AND 9999 AND \"BornYear\" <> 0");
 
                             t.HasCheckConstraint("CK_People_DiedDay", "\"DiedDay\" IS NULL OR (\"DiedDay\" BETWEEN 1 AND 31 AND (\"DiedYear\" < 0 OR date(printf('%04d-%02d-%02d', \"DiedYear\", \"DiedMonth\", \"DiedDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"DiedYear\", \"DiedMonth\", \"DiedDay\")))");
 
@@ -1303,10 +1380,12 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_People_DiedMonthHasYear", "\"DiedMonth\" IS NULL OR \"DiedYear\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_People_DiedYear", "\"DiedYear\" BETWEEN -3000 AND 9999");
+                            t.HasCheckConstraint("CK_People_DiedYear", "\"DiedYear\" BETWEEN -3000 AND 9999 AND \"DiedYear\" <> 0");
 
                             t.HasCheckConstraint("CK_People_Kind", "\"Kind\" = 'person'");
                         });
+
+                    b.HasAnnotation("Obb:HistoryOwner", "SubjectId");
                 });
 
             modelBuilder.Entity("OBB.Core.StoredFile", b =>
@@ -1345,7 +1424,10 @@ namespace OBB.DAL.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("AddedAt")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
@@ -1360,6 +1442,8 @@ namespace OBB.DAL.Migrations
                     b.HasIndex("Kind");
 
                     b.ToTable("Subjects");
+
+                    b.HasAnnotation("Obb:HistoryOwner", "Id");
                 });
 
             modelBuilder.Entity("OBB.Core.SubjectKind", b =>
@@ -1484,6 +1568,8 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_Titles_Text_NotBlank", "length(trim(\"Text\")) > 0");
                         });
+
+                    b.HasAnnotation("Obb:HistoryOwner", "SubjectId");
                 });
 
             modelBuilder.Entity("OBB.Core.Work", b =>
@@ -1540,8 +1626,21 @@ namespace OBB.DAL.Migrations
 
                             t.HasCheckConstraint("CK_Works_ReleaseMonthHasYear", "\"ReleaseMonth\" IS NULL OR \"ReleaseYear\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_Works_ReleaseYear", "\"ReleaseYear\" BETWEEN -3000 AND 9999");
+                            t.HasCheckConstraint("CK_Works_ReleaseYear", "\"ReleaseYear\" BETWEEN -3000 AND 9999 AND \"ReleaseYear\" <> 0");
                         });
+
+                    b.HasAnnotation("Obb:HistoryOwner", "SubjectId");
+                });
+
+            modelBuilder.Entity("OBB.Core.ChangeField", b =>
+                {
+                    b.HasOne("OBB.Core.Change", "Change")
+                        .WithMany("Fields")
+                        .HasForeignKey("ChangeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Change");
                 });
 
             modelBuilder.Entity("OBB.Core.Copy", b =>
@@ -1600,7 +1699,7 @@ namespace OBB.DAL.Migrations
                     b.HasOne("OBB.Core.Subject", "Subject")
                         .WithMany("Impressions")
                         .HasForeignKey("SubjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Subject");
@@ -1807,6 +1906,11 @@ namespace OBB.DAL.Migrations
                         .IsRequired();
 
                     b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("OBB.Core.Change", b =>
+                {
+                    b.Navigation("Fields");
                 });
 
             modelBuilder.Entity("OBB.Core.Copy", b =>
