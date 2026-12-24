@@ -11,10 +11,10 @@ public enum ImageKind
 
 public class Image
 {
-    public int Id { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public int ItemId { get; set; }
-    public Item Item { get; set; } = null!;
+    public Guid SubjectId { get; set; }
+    public Subject Subject { get; set; } = null!;
 
     public ImageKind Kind { get; set; }
 

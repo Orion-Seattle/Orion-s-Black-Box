@@ -19,8 +19,8 @@ internal static class Rejected
         AssertMessage(Assert.IsType<SqliteException>(error.InnerException), constraint);
     }
 
-    public static void OnSql(DbContext db, string sql, string constraint) =>
-        AssertMessage(Assert.Throws<SqliteException>(() => db.Database.ExecuteSqlRaw(sql)), constraint);
+    public static void OnSql(DbContext db, string sql, string constraint, params object[] args) =>
+        AssertMessage(Assert.Throws<SqliteException>(() => db.Database.ExecuteSqlRaw(sql, args)), constraint);
 
     private static void AssertMessage(SqliteException error, string constraint) =>
         Assert.Equal($"SQLite Error 19: '{constraint}'.", error.Message);

@@ -1,11 +1,25 @@
 namespace OBB.Core;
 
-/// <summary>Человек или коллектив. Известно хотя бы одно из имён.</summary>
+/// <summary>Даты жизни человека. Кем он был, говорят связи: актёр, автор, музыкант.</summary>
 public class Person
 {
-    public int Id { get; set; }
-    public string? NameRu { get; set; }
-    public string? NameOriginal { get; set; }
+    private Person()
+    {
+    }
 
-    public ICollection<Credit> Credits { get; } = [];
+    public Person(Subject subject)
+    {
+        Subject = subject;
+        SubjectId = subject.Id;
+    }
+
+    public Guid SubjectId { get; private set; }
+
+    /// <summary>Всегда <see cref="CoreKinds.Person"/>, входит во внешний ключ.</summary>
+    public string Kind { get; private set; } = CoreKinds.Person;
+
+    public Subject Subject { get; private set; } = null!;
+
+    public PartialDate? Born { get; set; }
+    public PartialDate? Died { get; set; }
 }

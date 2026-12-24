@@ -7,27 +7,22 @@ public enum CopyClass
     Standard
 }
 
-public class Publisher
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = null!;
-}
-
-/// <summary>Копия вещи: конкретное издание, а не файл.</summary>
+/// <summary>Копия произведения: конкретное издание, а не файл.</summary>
 public class Copy
 {
-    public int Id { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public int ItemId { get; set; }
-    public Item Item { get; set; } = null!;
+    public Guid WorkId { get; set; }
+    public Work Work { get; set; } = null!;
 
     /// <summary>Ставит владелец. Пусто, пока копия не оценена.</summary>
     public CopyClass? Class { get; set; }
 
     public string? Edition { get; set; }
 
-    public int? PublisherId { get; set; }
-    public Publisher? Publisher { get; set; }
+    /// <summary>Издатель, его страница в архиве.</summary>
+    public Guid? PublisherId { get; set; }
+    public Subject? Publisher { get; set; }
 
     /// <summary>Исходное описание копии из таблицы, дословно.</summary>
     public string? SourceText { get; set; }
@@ -40,21 +35,24 @@ public enum PartLayout
     /// <summary>Один файл: mkv, flac, epub.</summary>
     File,
 
-    /// <summary>Папка целиком, например диск со структурой BDMV.</summary>
+    /// <summary>Папка целиком: диск BDMV, игра.</summary>
     Folder
 }
 
-/// <summary>Часть копии: у фильма обычно одна, у сезона серии, у альбома треки.</summary>
+/// <summary>Часть копии: у фильма обычно одна, у сезона серии, у альбома файлы песен.</summary>
 public class CopyPart
 {
-    public int Id { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public int CopyId { get; set; }
+    public Guid CopyId { get; set; }
     public Copy Copy { get; set; } = null!;
 
     public int Position { get; set; }
-    public string? Title { get; set; }
     public PartLayout Layout { get; set; }
+
+    /// <summary>Что запускать внутри папки: BDMV\index.bdmv, game.exe. У файла пусто.</summary>
+    public string? EntryPath { get; set; }
+
     public long? SizeBytes { get; set; }
 
     /// <summary>
@@ -62,5 +60,18 @@ public class CopyPart
     /// </summary>
     public string? Sha256 { get; set; }
 
+    public ICollection<PartContent> Contents { get; } = [];
     public ICollection<StoredFile> Files { get; } = [];
+}
+
+/// <summary>Какие произведения лежат в части: песни одного файла альбома, две серии в одном файле.</summary>
+public class PartContent
+{
+    public Guid CopyPartId { get; set; }
+    public CopyPart CopyPart { get; set; } = null!;
+
+    public Guid WorkId { get; set; }
+    public Work Work { get; set; } = null!;
+
+    public int Position { get; set; }
 }

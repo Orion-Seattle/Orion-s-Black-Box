@@ -18,85 +18,10 @@ namespace OBB.DAL.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
 
-            modelBuilder.Entity("OBB.Core.Atmosphere", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("NameEn")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("NameRu")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NameEn")
-                        .IsUnique();
-
-                    b.HasIndex("NameRu")
-                        .IsUnique();
-
-                    b.ToTable("Atmospheres", t =>
-                        {
-                            t.HasCheckConstraint("CK_Atmospheres_NameEn_NotBlank", "length(trim(\"NameEn\")) > 0");
-
-                            t.HasCheckConstraint("CK_Atmospheres_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.CollectionNumber", b =>
-                {
-                    b.Property<int>("Number")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateOnly?>("IssuedOn")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Number");
-
-                    b.HasIndex("ItemId")
-                        .IsUnique();
-
-                    b.ToTable("CollectionNumbers", t =>
-                        {
-                            t.HasCheckConstraint("CK_CollectionNumbers_Number_Positive", "\"Number\" > 0");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.Companion", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Companions", t =>
-                        {
-                            t.HasCheckConstraint("CK_Companions_Name_NotBlank", "length(trim(\"Name\")) > 0");
-                        });
-                });
-
             modelBuilder.Entity("OBB.Core.Copy", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Class")
                         .HasColumnType("TEXT");
@@ -104,20 +29,20 @@ namespace OBB.DAL.Migrations
                     b.Property<string>("Edition")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("PublisherId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid?>("PublisherId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("SourceText")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("WorkId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("ItemId");
-
                     b.HasIndex("PublisherId");
+
+                    b.HasIndex("WorkId");
 
                     b.ToTable("Copies", t =>
                         {
@@ -127,12 +52,14 @@ namespace OBB.DAL.Migrations
 
             modelBuilder.Entity("OBB.Core.CopyPart", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("CopyId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("CopyId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntryPath")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Layout")
                         .IsRequired()
@@ -147,9 +74,6 @@ namespace OBB.DAL.Migrations
                     b.Property<long?>("SizeBytes")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Title")
-                        .HasColumnType("TEXT");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Sha256");
@@ -159,6 +83,12 @@ namespace OBB.DAL.Migrations
 
                     b.ToTable("CopyParts", t =>
                         {
+                            t.HasCheckConstraint("CK_CopyParts_EntryPathInFolder", "\"EntryPath\" IS NULL OR \"Layout\" = 'Folder'");
+
+                            t.HasCheckConstraint("CK_CopyParts_EntryPath_NotBlank", "length(trim(\"EntryPath\")) > 0");
+
+                            t.HasCheckConstraint("CK_CopyParts_EntryPath_Relative", "substr(\"EntryPath\", 2, 1) <> ':' AND substr(\"EntryPath\", 1, 1) NOT IN ('\\', '/')");
+
                             t.HasCheckConstraint("CK_CopyParts_Layout", "\"Layout\" IN ('File','Folder')");
 
                             t.HasCheckConstraint("CK_CopyParts_Position_Positive", "\"Position\" > 0");
@@ -169,121 +99,22 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Credit", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("PersonId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PersonId");
-
-                    b.HasIndex("Role");
-
-                    b.HasIndex("ItemId", "PersonId", "Role")
-                        .IsUnique();
-
-                    b.HasIndex("ItemId", "Role", "Position")
-                        .IsUnique();
-
-                    b.ToTable("Credits", t =>
-                        {
-                            t.HasCheckConstraint("CK_Credits_Position_Positive", "\"Position\" > 0");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.CreditRole", b =>
-                {
-                    b.Property<string>("Key")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("NameEn")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("NameRu")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Key");
-
-                    b.ToTable("CreditRoles", t =>
-                        {
-                            t.HasCheckConstraint("CK_CreditRoles_NameEn_NotBlank", "length(trim(\"NameEn\")) > 0");
-
-                            t.HasCheckConstraint("CK_CreditRoles_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
-                        });
-
-                    b.HasData(
-                        new
-                        {
-                            Key = "director",
-                            NameEn = "Director",
-                            NameRu = "Режиссёр"
-                        },
-                        new
-                        {
-                            Key = "actor",
-                            NameEn = "Actor",
-                            NameRu = "Актёр"
-                        },
-                        new
-                        {
-                            Key = "writer",
-                            NameEn = "Writer",
-                            NameRu = "Сценарист"
-                        },
-                        new
-                        {
-                            Key = "composer",
-                            NameEn = "Composer",
-                            NameRu = "Композитор"
-                        },
-                        new
-                        {
-                            Key = "producer",
-                            NameEn = "Producer",
-                            NameRu = "Продюсер"
-                        });
-                });
-
             modelBuilder.Entity("OBB.Core.Disk", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<long?>("CapacityBytes")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Label")
-                        .HasColumnType("TEXT");
-
                     b.Property<DateTime?>("LastSeenAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Number")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateOnly?>("PurchasedOn")
+                    b.Property<string>("Name")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Twin")
-                        .IsRequired()
+                    b.Property<DateOnly?>("PurchasedOn")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("VolumeSerial")
@@ -291,27 +122,24 @@ namespace OBB.DAL.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("VolumeSerial")
+                    b.HasIndex("Name")
                         .IsUnique();
 
-                    b.HasIndex("Number", "Twin")
+                    b.HasIndex("VolumeSerial")
                         .IsUnique();
 
                     b.ToTable("Disks", t =>
                         {
                             t.HasCheckConstraint("CK_Disks_CapacityBytes_Positive", "\"CapacityBytes\" > 0");
 
-                            t.HasCheckConstraint("CK_Disks_Number_Positive", "\"Number\" > 0");
-
-                            t.HasCheckConstraint("CK_Disks_Twin", "\"Twin\" GLOB '[A-Z]'");
+                            t.HasCheckConstraint("CK_Disks_Name_NotBlank", "length(trim(\"Name\")) > 0");
                         });
                 });
 
             modelBuilder.Entity("OBB.Core.FileCheck", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("ActualSha256")
                         .HasColumnType("TEXT");
@@ -319,8 +147,8 @@ namespace OBB.DAL.Migrations
                     b.Property<DateTime>("CheckedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("FileId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Result")
                         .IsRequired()
@@ -340,230 +168,12 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Franchise", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("NameOriginal")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("NameRu")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NameRu")
-                        .IsUnique();
-
-                    b.ToTable("Franchises", t =>
-                        {
-                            t.HasCheckConstraint("CK_Franchises_NameOriginal_NotBlank", "length(trim(\"NameOriginal\")) > 0");
-
-                            t.HasCheckConstraint("CK_Franchises_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.FranchiseItem", b =>
-                {
-                    b.Property<int>("FranchiseId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("FranchiseId", "ItemId");
-
-                    b.HasIndex("ItemId");
-
-                    b.HasIndex("FranchiseId", "Position")
-                        .IsUnique();
-
-                    b.ToTable("FranchiseItems", t =>
-                        {
-                            t.HasCheckConstraint("CK_FranchiseItems_Position_Positive", "\"Position\" > 0");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.Genre", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("NameEn")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("NameRu")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NameEn")
-                        .IsUnique();
-
-                    b.HasIndex("NameRu")
-                        .IsUnique();
-
-                    b.ToTable("Genres", t =>
-                        {
-                            t.HasCheckConstraint("CK_Genres_NameEn_NotBlank", "length(trim(\"NameEn\")) > 0");
-
-                            t.HasCheckConstraint("CK_Genres_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
-                        });
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            NameEn = "Action",
-                            NameRu = "Боевик"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            NameEn = "Adventure",
-                            NameRu = "Приключения"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            NameEn = "Sci-Fi",
-                            NameRu = "Фантастика"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            NameEn = "Fantasy",
-                            NameRu = "Фэнтези"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            NameEn = "Thriller",
-                            NameRu = "Триллер"
-                        },
-                        new
-                        {
-                            Id = 6,
-                            NameEn = "Horror",
-                            NameRu = "Ужасы"
-                        },
-                        new
-                        {
-                            Id = 7,
-                            NameEn = "Mystery",
-                            NameRu = "Детектив"
-                        },
-                        new
-                        {
-                            Id = 8,
-                            NameEn = "Supernatural",
-                            NameRu = "Мистика"
-                        },
-                        new
-                        {
-                            Id = 9,
-                            NameEn = "Crime",
-                            NameRu = "Криминал"
-                        },
-                        new
-                        {
-                            Id = 10,
-                            NameEn = "Drama",
-                            NameRu = "Драма"
-                        },
-                        new
-                        {
-                            Id = 11,
-                            NameEn = "Comedy",
-                            NameRu = "Комедия"
-                        },
-                        new
-                        {
-                            Id = 12,
-                            NameEn = "Romance",
-                            NameRu = "Мелодрама"
-                        },
-                        new
-                        {
-                            Id = 13,
-                            NameEn = "Animation",
-                            NameRu = "Анимация"
-                        },
-                        new
-                        {
-                            Id = 14,
-                            NameEn = "Family",
-                            NameRu = "Семейный"
-                        },
-                        new
-                        {
-                            Id = 15,
-                            NameEn = "History",
-                            NameRu = "История"
-                        },
-                        new
-                        {
-                            Id = 16,
-                            NameEn = "War",
-                            NameRu = "Военный"
-                        },
-                        new
-                        {
-                            Id = 17,
-                            NameEn = "Biography",
-                            NameRu = "Биография"
-                        },
-                        new
-                        {
-                            Id = 18,
-                            NameEn = "Documentary",
-                            NameRu = "Документальный"
-                        },
-                        new
-                        {
-                            Id = 19,
-                            NameEn = "Music",
-                            NameRu = "Музыка"
-                        },
-                        new
-                        {
-                            Id = 20,
-                            NameEn = "Western",
-                            NameRu = "Вестерн"
-                        },
-                        new
-                        {
-                            Id = 21,
-                            NameEn = "Peplum",
-                            NameRu = "Пеплум"
-                        },
-                        new
-                        {
-                            Id = 22,
-                            NameEn = "Dystopia",
-                            NameRu = "Антиутопия"
-                        });
-                });
-
             modelBuilder.Entity("OBB.Core.Image", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("IsMain")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ItemId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Kind")
@@ -577,14 +187,17 @@ namespace OBB.DAL.Migrations
                     b.Property<string>("SourceUrl")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("TEXT");
 
-                    b.HasIndex("ItemId");
+                    b.HasKey("Id");
 
                     b.HasIndex("RelativePath")
                         .IsUnique();
 
-                    b.HasIndex(new[] { "ItemId" }, "IX_Images_ItemId_Main")
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex(new[] { "SubjectId" }, "IX_Images_SubjectId_Main")
                         .IsUnique()
                         .HasFilter("\"IsMain\" = 1");
 
@@ -598,216 +211,28 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Item", b =>
+            modelBuilder.Entity("OBB.Core.Impression", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Description")
+                    b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateOnly?>("HuntStartedOn")
+                    b.Property<Guid>("SubjectId")
                         .HasColumnType("TEXT");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("WhyHere")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("WishNote")
-                        .HasColumnType("TEXT");
-
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Released", "OBB.Core.Item.Released#PartialDate", b1 =>
-                        {
-                            b1.IsRequired();
-
-                            b1.Property<int?>("Day")
-                                .HasColumnType("INTEGER")
-                                .HasColumnName("ReleaseDay");
-
-                            b1.Property<int?>("Month")
-                                .HasColumnType("INTEGER")
-                                .HasColumnName("ReleaseMonth");
-
-                            b1.Property<int>("Year")
-                                .HasColumnType("INTEGER")
-                                .HasColumnName("ReleaseYear");
-                        });
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Kind");
-
-                    b.ToTable("Items", t =>
-                        {
-                            t.HasCheckConstraint("CK_Items_ReleaseDay", "\"ReleaseDay\" IS NULL OR (\"ReleaseDay\" BETWEEN 1 AND 31 AND (\"ReleaseYear\" < 0 OR date(printf('%04d-%02d-%02d', \"ReleaseYear\", \"ReleaseMonth\", \"ReleaseDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"ReleaseYear\", \"ReleaseMonth\", \"ReleaseDay\")))");
-
-                            t.HasCheckConstraint("CK_Items_ReleaseDayHasMonth", "\"ReleaseDay\" IS NULL OR \"ReleaseMonth\" IS NOT NULL");
-
-                            t.HasCheckConstraint("CK_Items_ReleaseMonth", "\"ReleaseMonth\" BETWEEN 1 AND 12");
-
-                            t.HasCheckConstraint("CK_Items_ReleaseYear", "\"ReleaseYear\" BETWEEN -3000 AND 9999");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemAtmosphere", b =>
-                {
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("AtmosphereId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Strength")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("ItemId", "AtmosphereId");
-
-                    b.HasIndex("AtmosphereId");
-
-                    b.ToTable("ItemAtmospheres", t =>
-                        {
-                            t.HasCheckConstraint("CK_ItemAtmospheres_Strength", "\"Strength\" BETWEEN 1 AND 5");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemGenre", b =>
-                {
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("GenreId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("ItemId", "GenreId");
-
-                    b.HasIndex("GenreId");
-
-                    b.HasIndex("ItemId", "Position")
-                        .IsUnique();
-
-                    b.ToTable("ItemGenres", t =>
-                        {
-                            t.HasCheckConstraint("CK_ItemGenres_Position_Positive", "\"Position\" > 0");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemKind", b =>
-                {
-                    b.Property<string>("Key")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("NameEn")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("NameRu")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Key");
-
-                    b.ToTable("ItemKinds", t =>
-                        {
-                            t.HasCheckConstraint("CK_ItemKinds_NameEn_NotBlank", "length(trim(\"NameEn\")) > 0");
-
-                            t.HasCheckConstraint("CK_ItemKinds_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
-                        });
-
-                    b.HasData(
-                        new
-                        {
-                            Key = "film",
-                            NameEn = "Film",
-                            NameRu = "Фильм"
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemLink", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("FromItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("ToItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Why")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Kind");
-
-                    b.HasIndex("ToItemId");
-
-                    b.HasIndex("FromItemId", "ToItemId", "Kind")
-                        .IsUnique();
-
-                    b.ToTable("ItemLinks", t =>
-                        {
-                            t.HasCheckConstraint("CK_ItemLinks_NotSelf", "\"FromItemId\" <> \"ToItemId\"");
-                        });
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemTitle", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("IsOriginal")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("IsRussian")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Position")
-                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("WrittenOn")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Text");
+                    b.HasIndex("SubjectId");
 
-                    b.HasIndex("ItemId", "Position")
-                        .IsUnique();
-
-                    b.HasIndex("ItemId", "Text")
-                        .IsUnique();
-
-                    b.HasIndex(new[] { "ItemId" }, "IX_ItemTitles_ItemId_Original")
-                        .IsUnique()
-                        .HasFilter("\"IsOriginal\" = 1");
-
-                    b.HasIndex(new[] { "ItemId" }, "IX_ItemTitles_ItemId_Russian")
-                        .IsUnique()
-                        .HasFilter("\"IsRussian\" = 1");
-
-                    b.ToTable("ItemTitles", t =>
+                    b.ToTable("Impressions", t =>
                         {
-                            t.HasCheckConstraint("CK_ItemTitles_Position_Positive", "\"Position\" > 0");
-
-                            t.HasCheckConstraint("CK_ItemTitles_Text_NotBlank", "length(trim(\"Text\")) > 0");
+                            t.HasCheckConstraint("CK_Impressions_Text_NotBlank", "length(trim(\"Text\")) > 0");
                         });
                 });
 
@@ -898,13 +323,121 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OBB.Core.Link", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FromId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FromKind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Strength")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ToId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ToKind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Ended", "OBB.Core.Link.Ended#PartialDate", b1 =>
+                        {
+                            b1.Property<int?>("Day")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("EndedDay");
+
+                            b1.Property<int?>("Month")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("EndedMonth");
+
+                            b1.Property<int>("Year")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("EndedYear");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Started", "OBB.Core.Link.Started#PartialDate", b1 =>
+                        {
+                            b1.Property<int?>("Day")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("StartedDay");
+
+                            b1.Property<int?>("Month")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("StartedMonth");
+
+                            b1.Property<int>("Year")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("StartedYear");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromId", "FromKind");
+
+                    b.HasIndex("ToId", "ToKind");
+
+                    b.HasIndex("FromId", "Kind", "Position")
+                        .IsUnique();
+
+                    b.HasIndex("FromId", "ToId", "Kind")
+                        .IsUnique();
+
+                    b.HasIndex("Kind", "FromKind", "ToKind");
+
+                    b.ToTable("Links", t =>
+                        {
+                            t.HasCheckConstraint("CK_Links_EndedDay", "\"EndedDay\" IS NULL OR (\"EndedDay\" BETWEEN 1 AND 31 AND (\"EndedYear\" < 0 OR date(printf('%04d-%02d-%02d', \"EndedYear\", \"EndedMonth\", \"EndedDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"EndedYear\", \"EndedMonth\", \"EndedDay\")))");
+
+                            t.HasCheckConstraint("CK_Links_EndedDayHasMonth", "\"EndedDay\" IS NULL OR \"EndedMonth\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Links_EndedMonth", "\"EndedMonth\" BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_Links_EndedMonthHasYear", "\"EndedMonth\" IS NULL OR \"EndedYear\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Links_EndedYear", "\"EndedYear\" BETWEEN -3000 AND 9999");
+
+                            t.HasCheckConstraint("CK_Links_NotSelf", "\"FromId\" <> \"ToId\"");
+
+                            t.HasCheckConstraint("CK_Links_Position_Positive", "\"Position\" > 0");
+
+                            t.HasCheckConstraint("CK_Links_StartedDay", "\"StartedDay\" IS NULL OR (\"StartedDay\" BETWEEN 1 AND 31 AND (\"StartedYear\" < 0 OR date(printf('%04d-%02d-%02d', \"StartedYear\", \"StartedMonth\", \"StartedDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"StartedYear\", \"StartedMonth\", \"StartedDay\")))");
+
+                            t.HasCheckConstraint("CK_Links_StartedDayHasMonth", "\"StartedDay\" IS NULL OR \"StartedMonth\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Links_StartedMonth", "\"StartedMonth\" BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_Links_StartedMonthHasYear", "\"StartedMonth\" IS NULL OR \"StartedYear\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Links_StartedYear", "\"StartedYear\" BETWEEN -3000 AND 9999");
+
+                            t.HasCheckConstraint("CK_Links_Strength", "\"Strength\" BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("OBB.Core.LinkKind", b =>
                 {
                     b.Property<string>("Key")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsCustom")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("NameEn")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("NameRu")
@@ -912,20 +445,24 @@ namespace OBB.DAL.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ReverseNameEn")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ReverseNameRu")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Key");
 
                     b.ToTable("LinkKinds", t =>
                         {
+                            t.HasCheckConstraint("CK_LinkKinds_NameEnRequired", "\"IsCustom\" = 1 OR \"NameEn\" IS NOT NULL");
+
                             t.HasCheckConstraint("CK_LinkKinds_NameEn_NotBlank", "length(trim(\"NameEn\")) > 0");
 
                             t.HasCheckConstraint("CK_LinkKinds_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
+
+                            t.HasCheckConstraint("CK_LinkKinds_ReverseNameEnHasRu", "\"ReverseNameEn\" IS NULL OR \"ReverseNameRu\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_LinkKinds_ReverseNameEnRequired", "\"IsCustom\" = 1 OR \"ReverseNameRu\" IS NULL OR \"ReverseNameEn\" IS NOT NULL");
 
                             t.HasCheckConstraint("CK_LinkKinds_ReverseNameEn_NotBlank", "length(trim(\"ReverseNameEn\")) > 0");
 
@@ -935,15 +472,44 @@ namespace OBB.DAL.Migrations
                     b.HasData(
                         new
                         {
+                            Key = "genre",
+                            IsCustom = false,
+                            NameEn = "Genre",
+                            NameRu = "Жанр",
+                            ReverseNameEn = "In this genre",
+                            ReverseNameRu = "В этом жанре"
+                        },
+                        new
+                        {
                             Key = "atmosphere",
-                            NameEn = "Continues the atmosphere",
-                            NameRu = "Продолжает атмосферу",
-                            ReverseNameEn = "Atmosphere continued by",
-                            ReverseNameRu = "Его атмосферу продолжает"
+                            IsCustom = false,
+                            NameEn = "Atmosphere",
+                            NameRu = "Атмосфера",
+                            ReverseNameEn = "With this atmosphere",
+                            ReverseNameRu = "С этой атмосферой"
+                        },
+                        new
+                        {
+                            Key = "includes",
+                            IsCustom = false,
+                            NameEn = "Includes",
+                            NameRu = "Включает",
+                            ReverseNameEn = "Part of",
+                            ReverseNameRu = "Входит в"
+                        },
+                        new
+                        {
+                            Key = "member",
+                            IsCustom = false,
+                            NameEn = "Member",
+                            NameRu = "Участник",
+                            ReverseNameEn = "Member of",
+                            ReverseNameRu = "Состоит в"
                         },
                         new
                         {
                             Key = "inspired",
+                            IsCustom = false,
                             NameEn = "Inspired by",
                             NameRu = "Вдохновлено",
                             ReverseNameEn = "Inspired",
@@ -951,15 +517,60 @@ namespace OBB.DAL.Migrations
                         },
                         new
                         {
-                            Key = "adaptation",
-                            NameEn = "Adaptation of",
-                            NameRu = "Экранизация",
-                            ReverseNameEn = "Adapted as",
-                            ReverseNameRu = "Экранизировано"
+                            Key = "same_mood",
+                            IsCustom = false,
+                            NameEn = "Same feeling",
+                            NameRu = "То же чувство"
+                        },
+                        new
+                        {
+                            Key = "director",
+                            IsCustom = false,
+                            NameEn = "Director",
+                            NameRu = "Режиссёр",
+                            ReverseNameEn = "Directed",
+                            ReverseNameRu = "Поставил"
+                        },
+                        new
+                        {
+                            Key = "actor",
+                            IsCustom = false,
+                            NameEn = "Cast",
+                            NameRu = "В ролях",
+                            ReverseNameEn = "Appeared in",
+                            ReverseNameRu = "Снимался в"
+                        },
+                        new
+                        {
+                            Key = "writer",
+                            IsCustom = false,
+                            NameEn = "Written by",
+                            NameRu = "Сценарий",
+                            ReverseNameEn = "Wrote",
+                            ReverseNameRu = "Написал сценарий"
+                        },
+                        new
+                        {
+                            Key = "composer",
+                            IsCustom = false,
+                            NameEn = "Music by",
+                            NameRu = "Музыка",
+                            ReverseNameEn = "Composed for",
+                            ReverseNameRu = "Написал музыку"
+                        },
+                        new
+                        {
+                            Key = "producer",
+                            IsCustom = false,
+                            NameEn = "Producer",
+                            NameRu = "Продюсер",
+                            ReverseNameEn = "Produced",
+                            ReverseNameRu = "Продюсировал"
                         },
                         new
                         {
                             Key = "remake",
+                            IsCustom = false,
                             NameEn = "Remake of",
                             NameRu = "Ремейк",
                             ReverseNameEn = "Remade as",
@@ -967,39 +578,452 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Modules.Films.Film", b =>
+            modelBuilder.Entity("OBB.Core.LinkRule", b =>
                 {
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("ImdbId")
+                    b.Property<string>("LinkKind")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Kind")
-                        .IsRequired()
+                    b.Property<string>("FromKind")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("ItemId");
+                    b.Property<string>("ToKind")
+                        .HasColumnType("TEXT");
 
-                    b.HasIndex("ImdbId")
-                        .IsUnique();
+                    b.HasKey("LinkKind", "FromKind", "ToKind");
 
-                    b.HasIndex("ItemId", "Kind")
-                        .IsUnique();
+                    b.HasIndex("FromKind");
 
-                    b.ToTable("Films", t =>
+                    b.HasIndex("ToKind");
+
+                    b.ToTable("LinkRules");
+
+                    b.HasData(
+                        new
                         {
-                            t.HasCheckConstraint("CK_Films_ImdbId", "\"ImdbId\" GLOB 'tt[0-9]*' AND substr(\"ImdbId\", 3) NOT GLOB '*[^0-9]*'");
-
-                            t.HasCheckConstraint("CK_Films_Kind", "\"Kind\" = 'film'");
+                            LinkKind = "member",
+                            FromKind = "group",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "includes",
+                            FromKind = "franchise",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "genre",
+                            FromKind = "person",
+                            ToKind = "genre"
+                        },
+                        new
+                        {
+                            LinkKind = "atmosphere",
+                            FromKind = "person",
+                            ToKind = "atmosphere"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "person",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "person",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "person",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "person",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "person",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "person",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "person",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "person",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "person",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "person",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "genre",
+                            FromKind = "group",
+                            ToKind = "genre"
+                        },
+                        new
+                        {
+                            LinkKind = "atmosphere",
+                            FromKind = "group",
+                            ToKind = "atmosphere"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "group",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "group",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "group",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "group",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "group",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "group",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "group",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "group",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "group",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "group",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "genre",
+                            FromKind = "company",
+                            ToKind = "genre"
+                        },
+                        new
+                        {
+                            LinkKind = "atmosphere",
+                            FromKind = "company",
+                            ToKind = "atmosphere"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "company",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "company",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "company",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "company",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "company",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "company",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "company",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "company",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "company",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "company",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "genre",
+                            FromKind = "franchise",
+                            ToKind = "genre"
+                        },
+                        new
+                        {
+                            LinkKind = "atmosphere",
+                            FromKind = "franchise",
+                            ToKind = "atmosphere"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "franchise",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "franchise",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "franchise",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "franchise",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "franchise",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "franchise",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "franchise",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "franchise",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "franchise",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "franchise",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "genre",
+                            FromKind = "film",
+                            ToKind = "genre"
+                        },
+                        new
+                        {
+                            LinkKind = "atmosphere",
+                            FromKind = "film",
+                            ToKind = "atmosphere"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "film",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "film",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "film",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "film",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "film",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "film",
+                            ToKind = "company"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "film",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "film",
+                            ToKind = "franchise"
+                        },
+                        new
+                        {
+                            LinkKind = "same_mood",
+                            FromKind = "film",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "inspired",
+                            FromKind = "film",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "includes",
+                            FromKind = "franchise",
+                            ToKind = "film"
+                        },
+                        new
+                        {
+                            LinkKind = "director",
+                            FromKind = "film",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "actor",
+                            FromKind = "film",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "writer",
+                            FromKind = "film",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "composer",
+                            FromKind = "film",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "producer",
+                            FromKind = "film",
+                            ToKind = "person"
+                        },
+                        new
+                        {
+                            LinkKind = "composer",
+                            FromKind = "film",
+                            ToKind = "group"
+                        },
+                        new
+                        {
+                            LinkKind = "remake",
+                            FromKind = "film",
+                            ToKind = "film"
                         });
                 });
 
             modelBuilder.Entity("OBB.Core.Modules.Video.AudioTrack", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("BitrateKbps")
                         .HasColumnType("INTEGER");
@@ -1027,11 +1051,11 @@ namespace OBB.DAL.Migrations
                     b.Property<string>("Translation")
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("TranslatorId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid?>("TranslatorId")
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("VideoPartId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("VideoPartId")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1062,11 +1086,41 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OBB.Core.Modules.Video.CastRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CharacterName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LinkKind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LinkId", "CharacterName")
+                        .IsUnique();
+
+                    b.HasIndex("LinkId", "LinkKind");
+
+                    b.ToTable("CastRoles", t =>
+                        {
+                            t.HasCheckConstraint("CK_CastRoles_CharacterName_NotBlank", "length(trim(\"CharacterName\")) > 0");
+
+                            t.HasCheckConstraint("CK_CastRoles_LinkKind", "\"LinkKind\" = 'actor'");
+                        });
+                });
+
             modelBuilder.Entity("OBB.Core.Modules.Video.SubtitleTrack", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Format")
                         .IsRequired()
@@ -1087,8 +1141,8 @@ namespace OBB.DAL.Migrations
                     b.Property<string>("Title")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("VideoPartId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("VideoPartId")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -1105,31 +1159,10 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Modules.Video.Translator", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Translators", t =>
-                        {
-                            t.HasCheckConstraint("CK_Translators_Name_NotBlank", "length(trim(\"Name\")) > 0");
-                        });
-                });
-
             modelBuilder.Entity("OBB.Core.Modules.Video.VideoPart", b =>
                 {
-                    b.Property<int>("CopyPartId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("CopyPartId")
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("BitrateKbps")
                         .HasColumnType("INTEGER");
@@ -1179,66 +1212,110 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Person", b =>
+            modelBuilder.Entity("OBB.Core.PartContent", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<Guid>("CopyPartId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("WorkId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("NameOriginal")
-                        .HasColumnType("TEXT");
+                    b.HasKey("CopyPartId", "WorkId");
 
-                    b.Property<string>("NameRu")
-                        .HasColumnType("TEXT");
+                    b.HasIndex("WorkId");
 
-                    b.HasKey("Id");
+                    b.HasIndex("CopyPartId", "Position")
+                        .IsUnique();
 
-                    b.HasIndex("NameOriginal");
-
-                    b.HasIndex("NameRu");
-
-                    b.ToTable("People", t =>
+                    b.ToTable("PartContents", t =>
                         {
-                            t.HasCheckConstraint("CK_People_Name", "\"NameRu\" IS NOT NULL OR \"NameOriginal\" IS NOT NULL");
-
-                            t.HasCheckConstraint("CK_People_NameOriginal_NotBlank", "length(trim(\"NameOriginal\")) > 0");
-
-                            t.HasCheckConstraint("CK_People_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
+                            t.HasCheckConstraint("CK_PartContents_Position_Positive", "\"Position\" > 0");
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Publisher", b =>
+            modelBuilder.Entity("OBB.Core.Person", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("TEXT");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("Kind")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Born", "OBB.Core.Person.Born#PartialDate", b1 =>
+                        {
+                            b1.Property<int?>("Day")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("BornDay");
 
-                    b.HasIndex("Name")
+                            b1.Property<int?>("Month")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("BornMonth");
+
+                            b1.Property<int>("Year")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("BornYear");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Died", "OBB.Core.Person.Died#PartialDate", b1 =>
+                        {
+                            b1.Property<int?>("Day")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiedDay");
+
+                            b1.Property<int?>("Month")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiedMonth");
+
+                            b1.Property<int>("Year")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("DiedYear");
+                        });
+
+                    b.HasKey("SubjectId");
+
+                    b.HasIndex("SubjectId", "Kind")
                         .IsUnique();
 
-                    b.ToTable("Publishers", t =>
+                    b.ToTable("People", t =>
                         {
-                            t.HasCheckConstraint("CK_Publishers_Name_NotBlank", "length(trim(\"Name\")) > 0");
+                            t.HasCheckConstraint("CK_People_BornDay", "\"BornDay\" IS NULL OR (\"BornDay\" BETWEEN 1 AND 31 AND (\"BornYear\" < 0 OR date(printf('%04d-%02d-%02d', \"BornYear\", \"BornMonth\", \"BornDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"BornYear\", \"BornMonth\", \"BornDay\")))");
+
+                            t.HasCheckConstraint("CK_People_BornDayHasMonth", "\"BornDay\" IS NULL OR \"BornMonth\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_People_BornMonth", "\"BornMonth\" BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_People_BornMonthHasYear", "\"BornMonth\" IS NULL OR \"BornYear\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_People_BornYear", "\"BornYear\" BETWEEN -3000 AND 9999");
+
+                            t.HasCheckConstraint("CK_People_DiedDay", "\"DiedDay\" IS NULL OR (\"DiedDay\" BETWEEN 1 AND 31 AND (\"DiedYear\" < 0 OR date(printf('%04d-%02d-%02d', \"DiedYear\", \"DiedMonth\", \"DiedDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"DiedYear\", \"DiedMonth\", \"DiedDay\")))");
+
+                            t.HasCheckConstraint("CK_People_DiedDayHasMonth", "\"DiedDay\" IS NULL OR \"DiedMonth\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_People_DiedMonth", "\"DiedMonth\" BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_People_DiedMonthHasYear", "\"DiedMonth\" IS NULL OR \"DiedYear\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_People_DiedYear", "\"DiedYear\" BETWEEN -3000 AND 9999");
+
+                            t.HasCheckConstraint("CK_People_Kind", "\"Kind\" = 'person'");
                         });
                 });
 
             modelBuilder.Entity("OBB.Core.StoredFile", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("CopyPartId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("CopyPartId")
+                        .HasColumnType("TEXT");
 
-                    b.Property<int>("DiskId")
-                        .HasColumnType("INTEGER");
+                    b.Property<Guid>("DiskId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("RelativePath")
                         .IsRequired()
@@ -1260,102 +1337,226 @@ namespace OBB.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("OBB.Core.Ticket", b =>
+            modelBuilder.Entity("OBB.Core.Subject", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("CopyId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ItemId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("Rating")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Words")
+                    b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Watched", "OBB.Core.Ticket.Watched#PartialDate", b1 =>
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind");
+
+                    b.ToTable("Subjects");
+                });
+
+            modelBuilder.Entity("OBB.Core.SubjectKind", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsWork")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NameRu")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("SubjectKinds", t =>
+                        {
+                            t.HasCheckConstraint("CK_SubjectKinds_NameEn_NotBlank", "length(trim(\"NameEn\")) > 0");
+
+                            t.HasCheckConstraint("CK_SubjectKinds_NameRu_NotBlank", "length(trim(\"NameRu\")) > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Key = "person",
+                            IsWork = false,
+                            NameEn = "Person",
+                            NameRu = "Человек"
+                        },
+                        new
+                        {
+                            Key = "group",
+                            IsWork = false,
+                            NameEn = "Group",
+                            NameRu = "Группа"
+                        },
+                        new
+                        {
+                            Key = "company",
+                            IsWork = false,
+                            NameEn = "Company",
+                            NameRu = "Компания"
+                        },
+                        new
+                        {
+                            Key = "franchise",
+                            IsWork = false,
+                            NameEn = "Franchise",
+                            NameRu = "Франшиза"
+                        },
+                        new
+                        {
+                            Key = "genre",
+                            IsWork = false,
+                            NameEn = "Genre",
+                            NameRu = "Жанр"
+                        },
+                        new
+                        {
+                            Key = "atmosphere",
+                            IsWork = false,
+                            NameEn = "Atmosphere",
+                            NameRu = "Атмосфера"
+                        },
+                        new
+                        {
+                            Key = "film",
+                            IsWork = true,
+                            NameEn = "Film",
+                            NameRu = "Фильм"
+                        });
+                });
+
+            modelBuilder.Entity("OBB.Core.Title", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsOriginal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsRussian")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Text");
+
+                    b.HasIndex("SubjectId", "Position")
+                        .IsUnique();
+
+                    b.HasIndex("SubjectId", "Text")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "SubjectId" }, "IX_Titles_SubjectId_Original")
+                        .IsUnique()
+                        .HasFilter("\"IsOriginal\" = 1");
+
+                    b.HasIndex(new[] { "SubjectId" }, "IX_Titles_SubjectId_Russian")
+                        .IsUnique()
+                        .HasFilter("\"IsRussian\" = 1");
+
+                    b.ToTable("Titles", t =>
+                        {
+                            t.HasCheckConstraint("CK_Titles_Position_Positive", "\"Position\" > 0");
+
+                            t.HasCheckConstraint("CK_Titles_Text_NotBlank", "length(trim(\"Text\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("OBB.Core.Work", b =>
+                {
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsWork")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WhyHere")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WishNote")
+                        .HasColumnType("TEXT");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Released", "OBB.Core.Work.Released#PartialDate", b1 =>
                         {
                             b1.IsRequired();
 
                             b1.Property<int?>("Day")
                                 .HasColumnType("INTEGER")
-                                .HasColumnName("WatchedDay");
+                                .HasColumnName("ReleaseDay");
 
                             b1.Property<int?>("Month")
                                 .HasColumnType("INTEGER")
-                                .HasColumnName("WatchedMonth");
+                                .HasColumnName("ReleaseMonth");
 
                             b1.Property<int>("Year")
                                 .HasColumnType("INTEGER")
-                                .HasColumnName("WatchedYear");
+                                .HasColumnName("ReleaseYear");
                         });
 
-                    b.HasKey("Id");
+                    b.HasKey("SubjectId");
 
-                    b.HasIndex("ItemId");
+                    b.HasIndex("Kind", "IsWork");
 
-                    b.HasIndex("CopyId", "ItemId");
+                    b.HasIndex("SubjectId", "Kind")
+                        .IsUnique();
 
-                    b.ToTable("Tickets", t =>
+                    b.ToTable("Works", t =>
                         {
-                            t.HasCheckConstraint("CK_Tickets_Rating", "\"Rating\" BETWEEN 1 AND 10");
+                            t.HasCheckConstraint("CK_Works_IsWork", "\"IsWork\" = 1");
 
-                            t.HasCheckConstraint("CK_Tickets_WatchedDay", "\"WatchedDay\" IS NULL OR (\"WatchedDay\" BETWEEN 1 AND 31 AND (\"WatchedYear\" < 0 OR date(printf('%04d-%02d-%02d', \"WatchedYear\", \"WatchedMonth\", \"WatchedDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"WatchedYear\", \"WatchedMonth\", \"WatchedDay\")))");
+                            t.HasCheckConstraint("CK_Works_ReleaseDay", "\"ReleaseDay\" IS NULL OR (\"ReleaseDay\" BETWEEN 1 AND 31 AND (\"ReleaseYear\" < 0 OR date(printf('%04d-%02d-%02d', \"ReleaseYear\", \"ReleaseMonth\", \"ReleaseDay\"), '+0 days') IS printf('%04d-%02d-%02d', \"ReleaseYear\", \"ReleaseMonth\", \"ReleaseDay\")))");
 
-                            t.HasCheckConstraint("CK_Tickets_WatchedDayHasMonth", "\"WatchedDay\" IS NULL OR \"WatchedMonth\" IS NOT NULL");
+                            t.HasCheckConstraint("CK_Works_ReleaseDayHasMonth", "\"ReleaseDay\" IS NULL OR \"ReleaseMonth\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_Tickets_WatchedMonth", "\"WatchedMonth\" BETWEEN 1 AND 12");
+                            t.HasCheckConstraint("CK_Works_ReleaseMonth", "\"ReleaseMonth\" BETWEEN 1 AND 12");
 
-                            t.HasCheckConstraint("CK_Tickets_WatchedYear", "\"WatchedYear\" BETWEEN -3000 AND 9999");
+                            t.HasCheckConstraint("CK_Works_ReleaseMonthHasYear", "\"ReleaseMonth\" IS NULL OR \"ReleaseYear\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Works_ReleaseYear", "\"ReleaseYear\" BETWEEN -3000 AND 9999");
                         });
-                });
-
-            modelBuilder.Entity("OBB.Core.TicketCompanion", b =>
-                {
-                    b.Property<int>("TicketId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("CompanionId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("TicketId", "CompanionId");
-
-                    b.HasIndex("CompanionId");
-
-                    b.ToTable("TicketCompanions");
-                });
-
-            modelBuilder.Entity("OBB.Core.CollectionNumber", b =>
-                {
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithOne("CollectionNumber")
-                        .HasForeignKey("OBB.Core.CollectionNumber", "ItemId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Item");
                 });
 
             modelBuilder.Entity("OBB.Core.Copy", b =>
                 {
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithMany("Copies")
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("OBB.Core.Publisher", "Publisher")
+                    b.HasOne("OBB.Core.Subject", "Publisher")
                         .WithMany()
                         .HasForeignKey("PublisherId")
                         .OnDelete(DeleteBehavior.ClientNoAction);
 
-                    b.Navigation("Item");
+                    b.HasOne("OBB.Core.Work", "Work")
+                        .WithMany("Copies")
+                        .HasForeignKey("WorkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Publisher");
+
+                    b.Navigation("Work");
                 });
 
             modelBuilder.Entity("OBB.Core.CopyPart", b =>
@@ -1369,31 +1570,6 @@ namespace OBB.DAL.Migrations
                     b.Navigation("Copy");
                 });
 
-            modelBuilder.Entity("OBB.Core.Credit", b =>
-                {
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithMany("Credits")
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("OBB.Core.Person", "Person")
-                        .WithMany("Credits")
-                        .HasForeignKey("PersonId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("OBB.Core.CreditRole", null)
-                        .WithMany()
-                        .HasForeignKey("Role")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Item");
-
-                    b.Navigation("Person");
-                });
-
             modelBuilder.Entity("OBB.Core.FileCheck", b =>
                 {
                     b.HasOne("OBB.Core.StoredFile", "File")
@@ -1405,129 +1581,74 @@ namespace OBB.DAL.Migrations
                     b.Navigation("File");
                 });
 
-            modelBuilder.Entity("OBB.Core.FranchiseItem", b =>
-                {
-                    b.HasOne("OBB.Core.Franchise", "Franchise")
-                        .WithMany("Items")
-                        .HasForeignKey("FranchiseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithMany("Franchises")
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Franchise");
-
-                    b.Navigation("Item");
-                });
-
             modelBuilder.Entity("OBB.Core.Image", b =>
                 {
-                    b.HasOne("OBB.Core.Item", "Item")
+                    b.HasOne("OBB.Core.Subject", "Subject")
                         .WithMany("Images")
-                        .HasForeignKey("ItemId")
+                        .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Item");
+                    b.Navigation("Subject");
                 });
 
-            modelBuilder.Entity("OBB.Core.Item", b =>
+            modelBuilder.Entity("OBB.Core.Impression", b =>
                 {
-                    b.HasOne("OBB.Core.ItemKind", null)
-                        .WithMany()
-                        .HasForeignKey("Kind")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemAtmosphere", b =>
-                {
-                    b.HasOne("OBB.Core.Atmosphere", "Atmosphere")
-                        .WithMany("Items")
-                        .HasForeignKey("AtmosphereId")
+                    b.HasOne("OBB.Core.Subject", "Subject")
+                        .WithMany("Impressions")
+                        .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithMany("Atmospheres")
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Atmosphere");
-
-                    b.Navigation("Item");
+                    b.Navigation("Subject");
                 });
 
-            modelBuilder.Entity("OBB.Core.ItemGenre", b =>
+            modelBuilder.Entity("OBB.Core.Link", b =>
                 {
-                    b.HasOne("OBB.Core.Genre", "Genre")
-                        .WithMany("Items")
-                        .HasForeignKey("GenreId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithMany("Genres")
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Genre");
-
-                    b.Navigation("Item");
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemLink", b =>
-                {
-                    b.HasOne("OBB.Core.Item", "FromItem")
+                    b.HasOne("OBB.Core.Subject", "From")
                         .WithMany("LinksFrom")
-                        .HasForeignKey("FromItemId")
+                        .HasForeignKey("FromId", "FromKind")
+                        .HasPrincipalKey("Id", "Kind")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OBB.Core.Subject", "To")
+                        .WithMany("LinksTo")
+                        .HasForeignKey("ToId", "ToKind")
+                        .HasPrincipalKey("Id", "Kind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OBB.Core.LinkRule", null)
+                        .WithMany()
+                        .HasForeignKey("Kind", "FromKind", "ToKind")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("From");
+
+                    b.Navigation("To");
+                });
+
+            modelBuilder.Entity("OBB.Core.LinkRule", b =>
+                {
+                    b.HasOne("OBB.Core.SubjectKind", null)
+                        .WithMany()
+                        .HasForeignKey("FromKind")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("OBB.Core.LinkKind", null)
                         .WithMany()
-                        .HasForeignKey("Kind")
+                        .HasForeignKey("LinkKind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OBB.Core.SubjectKind", null)
+                        .WithMany()
+                        .HasForeignKey("ToKind")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("OBB.Core.Item", "ToItem")
-                        .WithMany("LinksTo")
-                        .HasForeignKey("ToItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("FromItem");
-
-                    b.Navigation("ToItem");
-                });
-
-            modelBuilder.Entity("OBB.Core.ItemTitle", b =>
-                {
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithMany("Titles")
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Item");
-                });
-
-            modelBuilder.Entity("OBB.Core.Modules.Films.Film", b =>
-                {
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithOne()
-                        .HasForeignKey("OBB.Core.Modules.Films.Film", "ItemId", "Kind")
-                        .HasPrincipalKey("OBB.Core.Item", "Id", "Kind")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Item");
                 });
 
             modelBuilder.Entity("OBB.Core.Modules.Video.AudioTrack", b =>
@@ -1537,7 +1658,7 @@ namespace OBB.DAL.Migrations
                         .HasForeignKey("LanguageCode")
                         .OnDelete(DeleteBehavior.ClientNoAction);
 
-                    b.HasOne("OBB.Core.Modules.Video.Translator", "Translator")
+                    b.HasOne("OBB.Core.Subject", "Translator")
                         .WithMany()
                         .HasForeignKey("TranslatorId")
                         .OnDelete(DeleteBehavior.ClientNoAction);
@@ -1553,6 +1674,18 @@ namespace OBB.DAL.Migrations
                     b.Navigation("Translator");
 
                     b.Navigation("VideoPart");
+                });
+
+            modelBuilder.Entity("OBB.Core.Modules.Video.CastRole", b =>
+                {
+                    b.HasOne("OBB.Core.Link", "Link")
+                        .WithMany()
+                        .HasForeignKey("LinkId", "LinkKind")
+                        .HasPrincipalKey("Id", "Kind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Link");
                 });
 
             modelBuilder.Entity("OBB.Core.Modules.Video.SubtitleTrack", b =>
@@ -1584,6 +1717,37 @@ namespace OBB.DAL.Migrations
                     b.Navigation("CopyPart");
                 });
 
+            modelBuilder.Entity("OBB.Core.PartContent", b =>
+                {
+                    b.HasOne("OBB.Core.CopyPart", "CopyPart")
+                        .WithMany("Contents")
+                        .HasForeignKey("CopyPartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OBB.Core.Work", "Work")
+                        .WithMany("ContainedIn")
+                        .HasForeignKey("WorkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CopyPart");
+
+                    b.Navigation("Work");
+                });
+
+            modelBuilder.Entity("OBB.Core.Person", b =>
+                {
+                    b.HasOne("OBB.Core.Subject", "Subject")
+                        .WithOne()
+                        .HasForeignKey("OBB.Core.Person", "SubjectId", "Kind")
+                        .HasPrincipalKey("OBB.Core.Subject", "Id", "Kind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Subject");
+                });
+
             modelBuilder.Entity("OBB.Core.StoredFile", b =>
                 {
                     b.HasOne("OBB.Core.CopyPart", "CopyPart")
@@ -1603,52 +1767,43 @@ namespace OBB.DAL.Migrations
                     b.Navigation("Disk");
                 });
 
-            modelBuilder.Entity("OBB.Core.Ticket", b =>
+            modelBuilder.Entity("OBB.Core.Subject", b =>
                 {
-                    b.HasOne("OBB.Core.Item", "Item")
-                        .WithMany("Tickets")
-                        .HasForeignKey("ItemId")
+                    b.HasOne("OBB.Core.SubjectKind", null)
+                        .WithMany()
+                        .HasForeignKey("Kind")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("OBB.Core.Copy", "Copy")
-                        .WithMany()
-                        .HasForeignKey("CopyId", "ItemId")
-                        .HasPrincipalKey("Id", "ItemId")
-                        .OnDelete(DeleteBehavior.ClientNoAction);
-
-                    b.Navigation("Copy");
-
-                    b.Navigation("Item");
                 });
 
-            modelBuilder.Entity("OBB.Core.TicketCompanion", b =>
+            modelBuilder.Entity("OBB.Core.Title", b =>
                 {
-                    b.HasOne("OBB.Core.Companion", "Companion")
-                        .WithMany("Tickets")
-                        .HasForeignKey("CompanionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("OBB.Core.Ticket", "Ticket")
-                        .WithMany("Companions")
-                        .HasForeignKey("TicketId")
+                    b.HasOne("OBB.Core.Subject", "Subject")
+                        .WithMany("Titles")
+                        .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Companion");
-
-                    b.Navigation("Ticket");
+                    b.Navigation("Subject");
                 });
 
-            modelBuilder.Entity("OBB.Core.Atmosphere", b =>
+            modelBuilder.Entity("OBB.Core.Work", b =>
                 {
-                    b.Navigation("Items");
-                });
+                    b.HasOne("OBB.Core.SubjectKind", null)
+                        .WithMany()
+                        .HasForeignKey("Kind", "IsWork")
+                        .HasPrincipalKey("Key", "IsWork")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-            modelBuilder.Entity("OBB.Core.Companion", b =>
-                {
-                    b.Navigation("Tickets");
+                    b.HasOne("OBB.Core.Subject", "Subject")
+                        .WithOne()
+                        .HasForeignKey("OBB.Core.Work", "SubjectId", "Kind")
+                        .HasPrincipalKey("OBB.Core.Subject", "Id", "Kind")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("OBB.Core.Copy", b =>
@@ -1658,47 +1813,14 @@ namespace OBB.DAL.Migrations
 
             modelBuilder.Entity("OBB.Core.CopyPart", b =>
                 {
+                    b.Navigation("Contents");
+
                     b.Navigation("Files");
                 });
 
             modelBuilder.Entity("OBB.Core.Disk", b =>
                 {
                     b.Navigation("Files");
-                });
-
-            modelBuilder.Entity("OBB.Core.Franchise", b =>
-                {
-                    b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("OBB.Core.Genre", b =>
-                {
-                    b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("OBB.Core.Item", b =>
-                {
-                    b.Navigation("Atmospheres");
-
-                    b.Navigation("CollectionNumber");
-
-                    b.Navigation("Copies");
-
-                    b.Navigation("Credits");
-
-                    b.Navigation("Franchises");
-
-                    b.Navigation("Genres");
-
-                    b.Navigation("Images");
-
-                    b.Navigation("LinksFrom");
-
-                    b.Navigation("LinksTo");
-
-                    b.Navigation("Tickets");
-
-                    b.Navigation("Titles");
                 });
 
             modelBuilder.Entity("OBB.Core.Modules.Video.VideoPart", b =>
@@ -1708,19 +1830,29 @@ namespace OBB.DAL.Migrations
                     b.Navigation("SubtitleTracks");
                 });
 
-            modelBuilder.Entity("OBB.Core.Person", b =>
-                {
-                    b.Navigation("Credits");
-                });
-
             modelBuilder.Entity("OBB.Core.StoredFile", b =>
                 {
                     b.Navigation("Checks");
                 });
 
-            modelBuilder.Entity("OBB.Core.Ticket", b =>
+            modelBuilder.Entity("OBB.Core.Subject", b =>
                 {
-                    b.Navigation("Companions");
+                    b.Navigation("Images");
+
+                    b.Navigation("Impressions");
+
+                    b.Navigation("LinksFrom");
+
+                    b.Navigation("LinksTo");
+
+                    b.Navigation("Titles");
+                });
+
+            modelBuilder.Entity("OBB.Core.Work", b =>
+                {
+                    b.Navigation("ContainedIn");
+
+                    b.Navigation("Copies");
                 });
 #pragma warning restore 612, 618
         }

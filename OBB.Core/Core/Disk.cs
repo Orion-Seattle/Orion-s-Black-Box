@@ -1,18 +1,16 @@
 namespace OBB.Core;
 
-/// <summary>Жёсткий диск архива. Близнецы 001-A и 001-B делят номер и различаются буквой.</summary>
+/// <summary>Жёсткий диск архива.</summary>
 public class Disk
 {
-    public int Id { get; set; }
-    public int Number { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    /// <summary>Одна заглавная латинская буква.</summary>
-    public string Twin { get; set; } = null!;
+    /// <summary>Что написано на самом диске, чтобы найти его руками: «001».</summary>
+    public string Name { get; set; } = null!;
 
     /// <summary>По нему диск узнаётся, под какой бы буквой Windows его ни подключила.</summary>
     public string? VolumeSerial { get; set; }
 
-    public string? Label { get; set; }
     public long? CapacityBytes { get; set; }
     public DateOnly? PurchasedOn { get; set; }
 

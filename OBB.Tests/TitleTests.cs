@@ -14,19 +14,19 @@ public sealed class TitleTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private int Add(params TitleText[] titles)
+    private Guid Add(params TitleText[] titles)
     {
         using var db = _db.New();
-        var item = new Item("film", new PartialDate(1995), titles);
-        db.Add(item);
+        var page = new Subject("film", titles);
+        db.Add(page);
         db.SaveChanges();
-        return item.Id;
+        return page.Id;
     }
 
-    private Item Load(int id)
+    private Subject Load(Guid id)
     {
         using var db = _db.New();
-        return db.Items.Include(i => i.Titles).Single(i => i.Id == id);
+        return db.Subjects.Include(s => s.Titles).Single(s => s.Id == id);
     }
 
     [Fact]
@@ -38,21 +38,21 @@ public sealed class TitleTests : IDisposable
     }
 
     [Fact]
-    public void Titles_of_a_loaded_item_can_be_reordered()
+    public void Titles_of_a_loaded_page_can_be_reordered()
     {
         var id = Add(Russian, Original, Stylized);
 
         using (var db = _db.New())
         {
-            db.Items.Include(i => i.Titles).Single(i => i.Id == id).SetTitles(Stylized, Original, Russian);
+            db.Subjects.Include(s => s.Titles).Single(s => s.Id == id).SetTitles(Stylized, Original, Russian);
             db.SaveChanges();
         }
 
-        var item = Load(id);
-        Assert.Equal("Se7en / Seven / Семь", item.GetDisplayTitle());
-        Assert.Equal(3, item.Titles.Count);
-        Assert.Equal("Семь", item.Titles.Single(t => t.IsRussian).Text);
-        Assert.Equal("Seven", item.Titles.Single(t => t.IsOriginal).Text);
+        var page = Load(id);
+        Assert.Equal("Se7en / Seven / Семь", page.GetDisplayTitle());
+        Assert.Equal(3, page.Titles.Count);
+        Assert.Equal("Семь", page.Titles.Single(t => t.IsRussian).Text);
+        Assert.Equal("Seven", page.Titles.Single(t => t.IsOriginal).Text);
     }
 
     [Fact]
@@ -61,15 +61,22 @@ public sealed class TitleTests : IDisposable
         var id = Add(new TitleText("Сталкер", IsRussian: true, IsOriginal: true));
 
         var title = Assert.Single(Load(id).Titles);
-        Assert.Equal("Сталкер", title.Text);
         Assert.True(title.IsRussian);
         Assert.True(title.IsOriginal);
     }
 
+    [Fact]
+    public void Single_title_without_flags_is_enough()
+    {
+        var id = Add(Stylized);
+
+        var title = Assert.Single(Load(id).Titles);
+        Assert.Equal(("Se7en", false, false), (title.Text, title.IsRussian, title.IsOriginal));
+    }
+
     public static TheoryData<string, TitleText[]> InvalidTitles => new()
     {
-        { "missing Russian", [Original, Stylized] },
-        { "missing original", [Russian, Stylized] },
+        { "none", [] },
         { "two Russian", [Russian, Original, new("Семёрка", IsRussian: true)] },
         { "two originals", [Russian, Original, new("Sevn", IsOriginal: true)] },
         { "blank", [Russian, Original, new("   ")] },
@@ -80,39 +87,54 @@ public sealed class TitleTests : IDisposable
     [MemberData(nameof(InvalidTitles))]
     public void SetTitles_rejects_invalid_sets_and_keeps_the_old_one(string reason, TitleText[] titles)
     {
-        var item = new Item("film", new PartialDate(1995), Russian, Original);
+        var page = new Subject("film", Russian, Original);
 
-        var error = Assert.Throws<ArgumentException>(() => item.SetTitles(titles));
+        var error = Assert.Throws<ArgumentException>(() => page.SetTitles(titles));
 
         Assert.Equal("titles", error.ParamName);
-        Assert.True(item.GetDisplayTitle() == "Семь / Seven", reason);
+        Assert.True(page.GetDisplayTitle() == "Семь / Seven", reason);
     }
 
-    [Theory]
-    [InlineData(1, 0, "ItemTitles.ItemId")]
-    [InlineData(0, 1, "ItemTitles.ItemId")]
-    public void Database_rejects_a_second_russian_or_original_title(int russian, int original, string column)
+    private void AssertSqlRejected(string text, int position, bool russian, bool original, string constraint)
     {
         var id = Add(Russian, Original);
         using var db = _db.New();
 
         Rejected.OnSql(db,
-            "INSERT INTO ItemTitles (ItemId, Position, Text, IsRussian, IsOriginal) " +
-            $"VALUES ({id}, 3, 'Другое', {russian}, {original})",
-            Rejected.Unique(column));
+            "INSERT INTO Titles (Id, SubjectId, Position, Text, IsRussian, IsOriginal) " +
+            "VALUES ({0}, {1}, {2}, {3}, {4}, {5})",
+            constraint, Guid.CreateVersion7(), id, position, text, russian, original);
     }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Database_rejects_a_second_russian_or_original_title(bool russian, bool original) =>
+        AssertSqlRejected("Другое", 3, russian, original, Rejected.Unique("Titles.SubjectId"));
+
+    [Fact]
+    public void Database_rejects_a_repeated_title() =>
+        AssertSqlRejected("Seven", 3, false, false, Rejected.Unique("Titles.SubjectId", "Titles.Text"));
+
+    [Fact]
+    public void Database_rejects_a_taken_position() =>
+        AssertSqlRejected("Другое", 1, false, false, Rejected.Unique("Titles.SubjectId", "Titles.Position"));
+
+    [Fact]
+    public void Database_rejects_a_blank_title() =>
+        AssertSqlRejected("  ", 3, false, false, Rejected.Check("CK_Titles_Text_NotBlank"));
 
     [Theory]
     [InlineData("Семь")]
     [InlineData("Seven")]
     [InlineData("Se7en")]
-    public void Item_is_found_by_any_title(string query)
+    public void Page_is_found_by_any_title(string query)
     {
         var id = Add(Russian, Original, Stylized);
         Add(new TitleText("Чужой", IsRussian: true), new TitleText("Alien", IsOriginal: true));
 
         using var db = _db.New();
 
-        Assert.Equal(id, Assert.Single(db.Items.Where(i => i.Titles.Any(t => t.Text == query))).Id);
+        Assert.Equal(id, Assert.Single(db.Subjects.Where(s => s.Titles.Any(t => t.Text == query))).Id);
     }
 }

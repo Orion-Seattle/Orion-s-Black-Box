@@ -5,26 +5,26 @@ namespace OBB.Tests.Infrastructure;
 
 internal static class Make
 {
-    public static Item Item(string kind, string russian, string original, int year = 1980) =>
-        new(kind, new PartialDate(year),
-            new TitleText(russian, IsRussian: true),
-            new TitleText(original, IsOriginal: true));
+    public static Subject Page(string kind, string russian, string? original = null) =>
+        original is null
+            ? new(kind, new TitleText(russian, IsRussian: true))
+            : new(kind, new TitleText(russian, IsRussian: true), new TitleText(original, IsOriginal: true));
 
-    public static Film Film(string russian = "Нечто", string original = "The Thing", int year = 1982) =>
-        new() { Item = Item(OBB.Core.Modules.Films.Film.KindKey, russian, original, year) };
+    public static Subject Film(string russian = "Нечто", string? original = "The Thing") =>
+        Page(FilmKinds.Film, russian, original);
 
-    public static Copy Copy(Item item, CopyClass? copyClass = null) =>
-        new() { Item = item, Class = copyClass };
+    public static Subject Person(string russian = "Курт Рассел", string? original = "Kurt Russell") =>
+        Page(CoreKinds.Person, russian, original);
+
+    public static Work Work(Subject subject, int year = 1982) => new(subject, new PartialDate(year));
+
+    public static Copy Copy(Work work, CopyClass? copyClass = null) => new() { Work = work, Class = copyClass };
 
     public static CopyPart Part(Copy copy, int position = 1) =>
         new() { Copy = copy, Position = position, Layout = PartLayout.File };
 
-    public static Disk Disk(int number = 1, string twin = "A") =>
-        new() { Number = number, Twin = twin };
+    public static Disk Disk(string name = "001") => new() { Name = name };
 
     public static StoredFile StoredFile(CopyPart part, Disk disk, string path = @"Films\thing.mkv") =>
         new() { CopyPart = part, Disk = disk, RelativePath = path };
-
-    public static Ticket Ticket(Item item, Copy? copy = null) =>
-        new() { Item = item, Copy = copy, Watched = new PartialDate(2025) };
 }

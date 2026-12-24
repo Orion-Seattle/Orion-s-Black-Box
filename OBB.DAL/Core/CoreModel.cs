@@ -8,37 +8,29 @@ public static class CoreModel
 {
     public static void Configure(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfiguration(new ItemKindConfiguration());
-        modelBuilder.ApplyConfiguration(new ItemConfiguration());
-        modelBuilder.ApplyConfiguration(new CollectionNumberConfiguration());
-        modelBuilder.ApplyConfiguration(new ItemTitleConfiguration());
+        modelBuilder.ApplyConfiguration(new SubjectKindConfiguration());
+        modelBuilder.ApplyConfiguration(new SubjectConfiguration());
+        modelBuilder.ApplyConfiguration(new TitleConfiguration());
         modelBuilder.ApplyConfiguration(new ImageConfiguration());
 
-        modelBuilder.ApplyConfiguration(new PersonConfiguration());
-        modelBuilder.ApplyConfiguration(new CreditRoleConfiguration());
-        modelBuilder.ApplyConfiguration(new CreditConfiguration());
-        modelBuilder.ApplyConfiguration(new GenreConfiguration());
-        modelBuilder.ApplyConfiguration(new ItemGenreConfiguration());
-        modelBuilder.ApplyConfiguration(new FranchiseConfiguration());
-        modelBuilder.ApplyConfiguration(new FranchiseItemConfiguration());
-        modelBuilder.ApplyConfiguration(new AtmosphereConfiguration());
-        modelBuilder.ApplyConfiguration(new ItemAtmosphereConfiguration());
         modelBuilder.ApplyConfiguration(new LinkKindConfiguration());
-        modelBuilder.ApplyConfiguration(new ItemLinkConfiguration());
+        modelBuilder.ApplyConfiguration(new LinkRuleConfiguration());
+        modelBuilder.ApplyConfiguration(new LinkConfiguration());
+
+        modelBuilder.ApplyConfiguration(new PersonConfiguration());
+        modelBuilder.HasSubjectOfKind<Person>(CoreKinds.Person, p => p.Subject);
         modelBuilder.ApplyConfiguration(new LanguageConfiguration());
 
-        modelBuilder.ApplyConfiguration(new PublisherConfiguration());
+        modelBuilder.ApplyConfiguration(new WorkConfiguration());
         modelBuilder.ApplyConfiguration(new CopyConfiguration());
         modelBuilder.ApplyConfiguration(new CopyPartConfiguration());
+        modelBuilder.ApplyConfiguration(new PartContentConfiguration());
         modelBuilder.ApplyConfiguration(new DiskConfiguration());
         modelBuilder.ApplyConfiguration(new StoredFileConfiguration());
         modelBuilder.ApplyConfiguration(new FileCheckConfiguration());
 
-        modelBuilder.ApplyConfiguration(new TicketConfiguration());
-        modelBuilder.ApplyConfiguration(new CompanionConfiguration());
-        modelBuilder.ApplyConfiguration(new TicketCompanionConfiguration());
+        modelBuilder.ApplyConfiguration(new ImpressionConfiguration());
 
-        modelBuilder.Entity<Genre>().HasData(CoreSeed.Genres);
         modelBuilder.Entity<Language>().HasData(CoreSeed.Languages);
     }
 }

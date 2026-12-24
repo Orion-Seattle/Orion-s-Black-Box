@@ -1,7 +1,6 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using OBB.Core;
-using OBB.Core.Modules.Films;
+using OBB.Core.Modules.Video;
 using OBB.DAL;
 using OBB.Tests.Infrastructure;
 
@@ -32,7 +31,7 @@ public sealed class SchemaTests : IDisposable
             using var check = new ObbDbContext(options);
             Assert.Empty(check.Database.GetPendingMigrations());
             Assert.NotEmpty(check.Database.GetAppliedMigrations());
-            Assert.Equal(22, check.Genres.Count());
+            Assert.Equal(7, check.SubjectKinds.Count());
         }
         finally
         {
@@ -62,7 +61,14 @@ public sealed class SchemaTests : IDisposable
         using var db = _db.New();
 
         Assert.Empty(Query(db, "SELECT \"table\" AS Value FROM pragma_foreign_key_check"));
-        Assert.Equal(["film"], Query(db, "SELECT Key AS Value FROM ItemKinds"));
+    }
+
+    [Fact]
+    public void Film_is_the_only_work_kind()
+    {
+        using var db = _db.New();
+
+        Assert.Equal(["film"], db.SubjectKinds.Where(k => k.IsWork).Select(k => k.Key));
     }
 
     [Fact]
@@ -70,11 +76,9 @@ public sealed class SchemaTests : IDisposable
     {
         string[] expected =
         [
-            "Atmospheres", "AudioTracks", "CollectionNumbers", "Companions", "Copies", "CopyParts", "CreditRoles",
-            "Credits", "Disks", "FileChecks", "Files", "Films", "FranchiseItems", "Franchises", "Genres", "Images",
-            "ItemAtmospheres", "ItemGenres", "ItemKinds", "ItemLinks", "ItemTitles", "Items", "Languages",
-            "LinkKinds", "People", "Publishers", "SubtitleTracks", "TicketCompanions", "Tickets", "Translators",
-            "VideoParts"
+            "SubjectKinds", "Subjects", "Titles", "Images", "LinkKinds", "LinkRules", "Links", "People", "Languages",
+            "Works", "Copies", "CopyParts", "PartContents", "Disks", "Files", "FileChecks", "Impressions",
+            "CastRoles", "VideoParts", "AudioTracks", "SubtitleTracks"
         ];
 
         using var db = _db.New();
@@ -82,27 +86,36 @@ public sealed class SchemaTests : IDisposable
             "SELECT name AS Value FROM sqlite_master WHERE type = 'table' " +
             "AND name NOT LIKE 'sqlite!_%' ESCAPE '!' AND name NOT LIKE '!_!_EF%' ESCAPE '!'");
 
-        Assert.Equal(31, expected.Length);
+        Assert.Equal(21, expected.Length);
         Assert.Equal(expected.Order(StringComparer.Ordinal), tables.Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void Film_row_cannot_be_attached_to_an_item_of_another_kind()
+    public void Every_seeded_link_kind_has_a_rule()
     {
-        int itemId;
-        using (var db = _db.New())
+        using var db = _db.New();
+        var kinds = db.LinkKinds.Where(k => !k.IsCustom).Select(k => k.Key).ToList();
+        var ruled = db.LinkRules.Select(r => r.LinkKind).Distinct().ToList();
+
+        Assert.NotEmpty(kinds);
+        Assert.Empty(kinds.Except(ruled));
+    }
+
+    [Fact]
+    public void Genre_and_atmosphere_are_allowed_for_every_other_kind()
+    {
+        using var db = _db.New();
+        var kinds = db.SubjectKinds.Select(k => k.Key).AsEnumerable()
+            .Where(k => k is not (CoreKinds.Genre or CoreKinds.Atmosphere))
+            .Order()
+            .ToList();
+
+        foreach (var label in new[] { CoreKinds.Genre, CoreKinds.Atmosphere })
         {
-            db.Add(new ItemKind { Key = "book", NameRu = "Книга", NameEn = "Book" });
-            var item = Make.Item("book", "Вещь", "Thing");
-            db.Add(item);
-            db.SaveChanges();
-            itemId = item.Id;
+            Assert.Equal(kinds,
+                db.LinkRules.Where(r => r.LinkKind == label && r.ToKind == label)
+                    .Select(r => r.FromKind).AsEnumerable().Order());
         }
-
-        using var other = _db.New();
-        other.Add(new Film { ItemId = itemId });
-
-        Rejected.OnSave(other, Rejected.ForeignKey);
     }
 
     [Fact]
@@ -110,13 +123,27 @@ public sealed class SchemaTests : IDisposable
     {
         using (var db = _db.New())
         {
-            var film = Make.Film();
-            db.AddRange(film, Make.Copy(film.Item, CopyClass.MasterGrade));
+            var work = Make.Work(Make.Film());
+            var part = Make.Part(Make.Copy(work, CopyClass.MasterGrade));
+            db.AddRange(
+                new Image { Subject = work.Subject, RelativePath = "a.jpg", Kind = ImageKind.Poster },
+                new AudioTrack
+                {
+                    VideoPart = new VideoPart
+                    {
+                        CopyPart = part, Width = 1920, Height = 1080, DurationSeconds = 1, Codec = VideoCodec.Hevc
+                    },
+                    Position = 1, Codec = AudioCodec.TrueHd, Channels = "7.1"
+                });
             db.SaveChanges();
         }
 
         using var check = _db.New();
 
         Assert.Equal(["MasterGrade"], Query(check, "SELECT Class AS Value FROM Copies"));
+        Assert.Equal(["File"], Query(check, "SELECT Layout AS Value FROM CopyParts"));
+        Assert.Equal(["Poster"], Query(check, "SELECT Kind AS Value FROM Images"));
+        Assert.Equal(["Hevc"], Query(check, "SELECT Codec AS Value FROM VideoParts"));
+        Assert.Equal(["TrueHd"], Query(check, "SELECT Codec AS Value FROM AudioTracks"));
     }
 }

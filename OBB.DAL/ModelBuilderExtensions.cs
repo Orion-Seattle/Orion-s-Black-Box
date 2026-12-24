@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OBB.Core;
 
@@ -69,7 +70,10 @@ public static class ModelBuilderExtensions
             .HasCheck($"{column}_Relative",
                 $"substr(\"{column}\", 2, 1) <> ':' AND substr(\"{column}\", 1, 1) NOT IN ('\\', '/')");
 
-    /// <summary>Неполная дата в колонках {prefix}Year, {prefix}Month, {prefix}Day.</summary>
+    /// <summary>
+    /// Неполная дата в колонках {prefix}Year, {prefix}Month, {prefix}Day.
+    /// Обязательна она или нет, решает тип свойства.
+    /// </summary>
     public static EntityTypeBuilder<T> HasPartialDate<T>(
         this EntityTypeBuilder<T> builder, Expression<Func<T, PartialDate?>> property, string prefix)
         where T : class
@@ -87,36 +91,53 @@ public static class ModelBuilderExtensions
         var text = $"printf('%04d-%02d-%02d', {year}, {month}, {day})";
 
         // '+0 days' заставляет SQLite перевести 31 февраля в март. IS, а не =: при NULL от date() CHECK прошёл бы.
+        // NULL в года, месяца и дня CHECK пропускает, поэтому наличие старших частей проверяется отдельно.
         return builder
             .HasCheck($"{prefix}Year", $"{year} BETWEEN -3000 AND 9999")
             .HasCheck($"{prefix}Month", $"{month} BETWEEN 1 AND 12")
+            .HasCheck($"{prefix}MonthHasYear", $"{month} IS NULL OR {year} IS NOT NULL")
             .HasCheck($"{prefix}DayHasMonth", $"{day} IS NULL OR {month} IS NOT NULL")
             .HasCheck($"{prefix}Day",
                 $"{day} IS NULL OR ({day} BETWEEN 1 AND 31 AND ({year} < 0 OR date({text}, '+0 days') IS {text}))");
     }
 
     /// <summary>
-    /// Таблица модуля один к одному с <see cref="Item"/> вида <paramref name="kind"/>.
-    /// У <typeparamref name="T"/> должны быть свойства int ItemId и string Kind.
-    /// Kind входит во внешний ключ, поэтому строку нельзя прикрепить к вещи другого вида.
+    /// Таблица один к одному с <see cref="Subject"/> вида <paramref name="kind"/>.
+    /// У <typeparamref name="T"/> должны быть свойства Guid SubjectId и string Kind.
+    /// Kind входит во внешний ключ, поэтому строку нельзя прикрепить к странице другого вида.
     /// </summary>
-    public static EntityTypeBuilder<T> HasItemOfKind<T>(
-        this ModelBuilder modelBuilder, string kind, Expression<Func<T, Item?>> item)
+    public static EntityTypeBuilder<T> HasSubjectOfKind<T>(
+        this ModelBuilder modelBuilder, string kind, Expression<Func<T, Subject?>> subject)
         where T : class
     {
         var builder = modelBuilder.Entity<T>();
 
-        builder.HasKey("ItemId");
-        builder.Property<int>("ItemId").ValueGeneratedNever();
+        builder.HasKey("SubjectId");
         builder.Property<string>("Kind").IsRequired();
         builder.HasCheck("Kind", $"\"Kind\" = '{kind.Replace("'", "''")}'");
 
-        builder.HasOne(item)
+        builder.HasOne(subject)
             .WithOne()
-            .HasForeignKey<T>("ItemId", "Kind")
-            .HasPrincipalKey<Item>(i => new { i.Id, i.Kind })
+            .HasForeignKey<T>("SubjectId", "Kind")
+            .HasPrincipalKey<Subject>(s => new { s.Id, s.Kind })
             .OnDelete(DeleteBehavior.Cascade);
 
         return builder;
+    }
+
+    /// <summary>
+    /// Guid в ключах выдаётся в коде. Иначе EF счёл бы новую строку с готовым ключом, добавленную
+    /// к загруженной странице, изменённой. Вызывается после всех модулей.
+    /// </summary>
+    public static void UseAssignedGuidKeys(this ModelBuilder modelBuilder)
+    {
+        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entity.FindPrimaryKey()?.Properties ?? [])
+            {
+                if (property.ClrType == typeof(Guid))
+                    property.ValueGenerated = ValueGenerated.Never;
+            }
+        }
     }
 }

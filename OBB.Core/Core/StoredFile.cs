@@ -1,16 +1,14 @@
 namespace OBB.Core;
 
-/// <summary>
-/// Часть копии на конкретном диске (таблица Files). Одна часть на двух дисках — две строки.
-/// </summary>
+/// <summary>Часть копии на конкретном диске (таблица Files). Одна часть на двух дисках — две строки.</summary>
 public class StoredFile
 {
-    public int Id { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public int CopyPartId { get; set; }
+    public Guid CopyPartId { get; set; }
     public CopyPart CopyPart { get; set; } = null!;
 
-    public int DiskId { get; set; }
+    public Guid DiskId { get; set; }
     public Disk Disk { get; set; } = null!;
 
     /// <summary>Путь от корня диска, без буквы и начальной косой черты.</summary>
@@ -29,9 +27,9 @@ public enum FileCheckResult
 
 public class FileCheck
 {
-    public int Id { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public int FileId { get; set; }
+    public Guid FileId { get; set; }
     public StoredFile File { get; set; } = null!;
 
     /// <summary>Время UTC.</summary>

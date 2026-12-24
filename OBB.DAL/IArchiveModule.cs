@@ -4,13 +4,16 @@ using OBB.Core;
 namespace OBB.DAL;
 
 /// <summary>
-/// Модуль архива: приносит свои таблицы и строки в справочники ядра. Ядро о модулях не знает.
+/// Модуль архива: приносит виды страниц, виды связей с правилами и, если нужно, свои таблицы.
+/// Ядро о модулях не знает.
 /// </summary>
 public interface IArchiveModule
 {
-    IReadOnlyCollection<ItemKind> ItemKinds => [];
-    IReadOnlyCollection<CreditRole> CreditRoles => [];
+    IReadOnlyCollection<SubjectKind> SubjectKinds => [];
     IReadOnlyCollection<LinkKind> LinkKinds => [];
+    IReadOnlyCollection<LinkRule> LinkRules => [];
 
-    void Configure(ModelBuilder modelBuilder);
+    void Configure(ModelBuilder modelBuilder)
+    {
+    }
 }

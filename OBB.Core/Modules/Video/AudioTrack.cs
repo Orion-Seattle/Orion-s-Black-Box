@@ -35,18 +35,11 @@ public enum TranslationKind
     Commentary
 }
 
-/// <summary>Переводчик или студия озвучивания.</summary>
-public class Translator
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = null!;
-}
-
 public class AudioTrack
 {
-    public int Id { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public int VideoPartId { get; set; }
+    public Guid VideoPartId { get; set; }
     public VideoPart VideoPart { get; set; } = null!;
 
     public int Position { get; set; }
@@ -63,8 +56,9 @@ public class AudioTrack
     /// <summary>Пусто, пока вид перевода неизвестен.</summary>
     public TranslationKind? Translation { get; set; }
 
-    public int? TranslatorId { get; set; }
-    public Translator? Translator { get; set; }
+    /// <summary>Переводчик или студия озвучивания, их страница в архиве.</summary>
+    public Guid? TranslatorId { get; set; }
+    public Subject? Translator { get; set; }
 
     public int? BitrateKbps { get; set; }
 

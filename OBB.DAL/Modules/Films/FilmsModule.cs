@@ -1,42 +1,37 @@
-using Microsoft.EntityFrameworkCore;
 using OBB.Core;
 using OBB.Core.Modules.Films;
+using OBB.Core.Modules.Video;
 
 namespace OBB.DAL.Modules.Films;
 
+/// <summary>Фильмы. Виды связей с людьми берёт у видеомодуля.</summary>
 public class FilmsModule : IArchiveModule
 {
-    public IReadOnlyCollection<ItemKind> ItemKinds =>
+    public IReadOnlyCollection<SubjectKind> SubjectKinds =>
     [
-        new() { Key = Film.KindKey, NameRu = "Фильм", NameEn = "Film" }
-    ];
-
-    public IReadOnlyCollection<CreditRole> CreditRoles =>
-    [
-        new() { Key = "director", NameRu = "Режиссёр", NameEn = "Director" },
-        new() { Key = "actor", NameRu = "Актёр", NameEn = "Actor" },
-        new() { Key = "writer", NameRu = "Сценарист", NameEn = "Writer" },
-        new() { Key = "composer", NameRu = "Композитор", NameEn = "Composer" },
-        new() { Key = "producer", NameRu = "Продюсер", NameEn = "Producer" }
+        new() { Key = FilmKinds.Film, NameRu = "Фильм", NameEn = "Film", IsWork = true }
     ];
 
     public IReadOnlyCollection<LinkKind> LinkKinds =>
     [
         new()
         {
-            Key = "adaptation", NameRu = "Экранизация", NameEn = "Adaptation of",
-            ReverseNameRu = "Экранизировано", ReverseNameEn = "Adapted as"
-        },
-        new()
-        {
-            Key = "remake", NameRu = "Ремейк", NameEn = "Remake of",
+            Key = FilmLinks.Remake, NameRu = "Ремейк", NameEn = "Remake of",
             ReverseNameRu = "Переснято", ReverseNameEn = "Remade as"
         }
     ];
 
-    public void Configure(ModelBuilder modelBuilder)
-    {
-        modelBuilder.ApplyConfiguration(new FilmConfiguration());
-        modelBuilder.HasItemOfKind<Film>(Film.KindKey, f => f.Item);
-    }
+    public IReadOnlyCollection<LinkRule> LinkRules =>
+    [
+        Rule(VideoLinks.Director, CoreKinds.Person),
+        Rule(VideoLinks.Actor, CoreKinds.Person),
+        Rule(VideoLinks.Writer, CoreKinds.Person),
+        Rule(VideoLinks.Composer, CoreKinds.Person),
+        Rule(VideoLinks.Producer, CoreKinds.Person),
+        Rule(VideoLinks.Composer, CoreKinds.Group),
+        Rule(FilmLinks.Remake, FilmKinds.Film)
+    ];
+
+    private static LinkRule Rule(string linkKind, string toKind) =>
+        new() { LinkKind = linkKind, FromKind = FilmKinds.Film, ToKind = toKind };
 }

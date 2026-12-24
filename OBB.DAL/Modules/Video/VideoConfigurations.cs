@@ -4,12 +4,29 @@ using OBB.Core.Modules.Video;
 
 namespace OBB.DAL.Modules.Video;
 
+internal sealed class CastRoleConfiguration : IEntityTypeConfiguration<CastRole>
+{
+    public void Configure(EntityTypeBuilder<CastRole> builder)
+    {
+        // Вместе с LinkKind: роль бывает только у актёрской связи.
+        builder.HasOne(r => r.Link)
+            .WithMany()
+            .HasForeignKey(r => new { r.LinkId, r.LinkKind })
+            .HasPrincipalKey(l => new { l.Id, l.Kind })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(r => new { r.LinkId, r.CharacterName }).IsUnique();
+
+        builder.HasCheck(nameof(CastRole.LinkKind), $"\"LinkKind\" = '{VideoLinks.Actor}'");
+        builder.HasNotBlankCheck(nameof(CastRole.CharacterName));
+    }
+}
+
 internal sealed class VideoPartConfiguration : IEntityTypeConfiguration<VideoPart>
 {
     public void Configure(EntityTypeBuilder<VideoPart> builder)
     {
         builder.HasKey(v => v.CopyPartId);
-        builder.Property(v => v.CopyPartId).ValueGeneratedNever();
 
         builder.HasOne(v => v.CopyPart)
             .WithOne()
@@ -20,15 +37,6 @@ internal sealed class VideoPartConfiguration : IEntityTypeConfiguration<VideoPar
             nameof(VideoPart.Width), nameof(VideoPart.Height),
             nameof(VideoPart.DurationSeconds), nameof(VideoPart.BitrateKbps));
         builder.HasCheck("Hdr10Plus", "\"HasHdr10Plus\" = 0 OR \"HasHdr10\" = 1");
-    }
-}
-
-internal sealed class TranslatorConfiguration : IEntityTypeConfiguration<Translator>
-{
-    public void Configure(EntityTypeBuilder<Translator> builder)
-    {
-        builder.HasIndex(t => t.Name).IsUnique();
-        builder.HasNotBlankCheck(nameof(Translator.Name));
     }
 }
 

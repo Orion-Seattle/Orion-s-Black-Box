@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using OBB.Core;
-using OBB.Core.Modules.Films;
 using OBB.Core.Modules.Video;
 
 namespace OBB.Tests;
@@ -14,16 +13,16 @@ public sealed class CoreIndependenceTests
     [Fact]
     public void Core_types_do_not_reference_module_types()
     {
-        var core = typeof(Item).Assembly.GetTypes().Where(t => t.Namespace == "OBB.Core").ToList();
+        var core = typeof(Subject).Assembly.GetTypes().Where(t => t.Namespace == "OBB.Core").ToList();
 
-        Assert.Contains(typeof(Item), core);
+        Assert.Contains(typeof(Subject), core);
         Assert.Empty(core.SelectMany(type => ModuleReferences(type).Select(used => $"{type.Name} -> {used.Name}")));
     }
 
 #pragma warning disable CS0649, CS0169 // поля нужны только отражению
     private sealed class LeaksThroughField
     {
-        private List<Film[]>? _films;
+        private List<CastRole[]>? _roles;
     }
 #pragma warning restore CS0649, CS0169
 
@@ -32,23 +31,23 @@ public sealed class CoreIndependenceTests
         public static void Use(Dictionary<int, VideoPart?> parts) => parts.Clear();
     }
 
-    private sealed class LeaksThroughConstraint<T> where T : Film;
+    private sealed class LeaksThroughConstraint<T> where T : CastRole;
 
     private sealed class LeaksThroughLocal
     {
         public static string Use()
         {
-            object film = new Film();
-            var typed = (Film)film;
-            return typed.Kind + typed.ImdbId;
+            object video = new VideoPart();
+            var typed = (VideoPart)video;
+            return $"{typed.Width}x{typed.Height}";
         }
     }
 
     [Theory]
-    [InlineData(typeof(LeaksThroughField), typeof(Film))]
+    [InlineData(typeof(LeaksThroughField), typeof(CastRole))]
     [InlineData(typeof(LeaksThroughSignature), typeof(VideoPart))]
-    [InlineData(typeof(LeaksThroughConstraint<>), typeof(Film))]
-    [InlineData(typeof(LeaksThroughLocal), typeof(Film))]
+    [InlineData(typeof(LeaksThroughConstraint<>), typeof(CastRole))]
+    [InlineData(typeof(LeaksThroughLocal), typeof(VideoPart))]
     public void Reference_checker_catches_violations(Type leaking, Type expected) =>
         Assert.Contains(expected, ModuleReferences(leaking));
 
@@ -67,7 +66,7 @@ public sealed class CoreIndependenceTests
     [Fact]
     public void Core_assembly_does_not_reference_EF_Core()
     {
-        var references = typeof(Item).Assembly.GetReferencedAssemblies();
+        var references = typeof(Subject).Assembly.GetReferencedAssemblies();
 
         Assert.DoesNotContain(references, a => a.Name!.StartsWith("Microsoft.EntityFrameworkCore"));
     }

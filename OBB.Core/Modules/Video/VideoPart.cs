@@ -24,7 +24,7 @@ public enum DolbyVisionProfile
 /// </summary>
 public class VideoPart
 {
-    public int CopyPartId { get; set; }
+    public Guid CopyPartId { get; set; }
     public CopyPart CopyPart { get; set; } = null!;
 
     public int Width { get; set; }

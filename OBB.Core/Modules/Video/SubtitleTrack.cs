@@ -11,9 +11,9 @@ public enum SubtitleFormat
 
 public class SubtitleTrack
 {
-    public int Id { get; set; }
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
 
-    public int VideoPartId { get; set; }
+    public Guid VideoPartId { get; set; }
     public VideoPart VideoPart { get; set; } = null!;
 
     public int Position { get; set; }
