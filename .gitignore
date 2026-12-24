@@ -361,3 +361,27 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ---- Orion's Black Box: личные данные остаются на ПК ----
+# База
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+# Таблица коллекции
+*.xlsx
+*.xls
+# Постеры и другие изображения (картинки самой программы разрешены)
+/data/
+/images/
+/posters/
+*.jpg
+*.jpeg
+*.webp
+*.png
+!OBB.App/**/*.png
+# Локальные пути и настройки
+*.local.json
+appsettings.Local.json
